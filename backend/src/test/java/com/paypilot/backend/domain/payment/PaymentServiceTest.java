@@ -36,7 +36,7 @@ class PaymentServiceTest {
                 merchant,
                 "pay_service_123",
                 "order_service_123",
-                new BigDecimal("1500.00"),
+                150000L,
                 "INR",
                 "card"
         );

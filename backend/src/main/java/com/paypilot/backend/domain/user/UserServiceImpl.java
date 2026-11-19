@@ -11,6 +11,7 @@ import com.paypilot.backend.domain.user.dto.UserResponse;
 import com.paypilot.backend.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Objects;
 
 @Service
 @Transactional(readOnly = true)
@@ -40,6 +41,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public UserResponse createUser(
             Long merchantId,
+            Long actorUserId,
             CreateUserRequest request
     ) {
         Merchant merchant = merchantRepository.findById(merchantId)
@@ -54,7 +56,31 @@ public class UserServiceImpl implements UserService {
                 request.role()
         );
 
-        return UserResponse.from(userRepository.save(user));
+        User savedUser = userRepository.save(user);
+
+        String metadata = """
+            {
+              "role": "%s",
+              "status": "%s"
+            }
+            """.formatted(
+                savedUser.getRole(),
+                savedUser.getStatus()
+        );
+
+        auditLogService.createAuditLog(
+                merchantId,
+                actorUserId,
+                "USER_CREATED",
+                "USER",
+                savedUser.getId(),
+                "User created with role " + savedUser.getRole(),
+                metadata,
+                null,
+                null
+        );
+
+        return UserResponse.from(savedUser);
     }
 
     @Override
@@ -62,14 +88,55 @@ public class UserServiceImpl implements UserService {
     public UserResponse updateUser(
             Long merchantId,
             Long userId,
+            Long actorUserId,
             UpdateUserRequest request
     ) {
         User user = findUser(merchantId, userId);
 
-        user.updateDetails(
-                request.email(),
-                request.displayName()
-        );
+        boolean emailChanged =
+                !Objects.equals(user.getEmail(), request.email());
+
+        boolean displayNameChanged =
+                !Objects.equals(user.getDisplayName(), request.displayName());
+
+        if (emailChanged || displayNameChanged) {
+
+            StringBuilder changedFields = new StringBuilder();
+
+            if (emailChanged) {
+                changedFields.append("\"email\"");
+            }
+
+            if (displayNameChanged) {
+                if (!changedFields.isEmpty()) {
+                    changedFields.append(", ");
+                }
+                changedFields.append("\"displayName\"");
+            }
+
+            user.updateDetails(
+                    request.email(),
+                    request.displayName()
+            );
+
+            String metadata = """
+                {
+                  "changedFields": [%s]
+                }
+                """.formatted(changedFields);
+
+            auditLogService.createAuditLog(
+                    merchantId,
+                    actorUserId,
+                    "USER_PROFILE_UPDATED",
+                    "USER",
+                    userId,
+                    "User profile updated",
+                    metadata,
+                    null,
+                    null
+            );
+        }
 
         return UserResponse.from(user);
     }
@@ -79,11 +146,37 @@ public class UserServiceImpl implements UserService {
     public UserResponse updateRole(
             Long merchantId,
             Long userId,
+            Long actorUserId,
             UpdateUserRoleRequest request
     ) {
         User user = findUser(merchantId, userId);
 
-        user.updateRole(request.role());
+        UserRole previousRole = user.getRole();
+        UserRole newRole = request.role();
+
+        if (previousRole != newRole) {
+            user.updateRole(newRole);
+
+            String metadata = """
+                {
+                  "previousRole": "%s",
+                  "newRole": "%s"
+                }
+                """.formatted(previousRole, newRole);
+
+            auditLogService.createAuditLog(
+                    merchantId,
+                    actorUserId,
+                    "USER_ROLE_CHANGED",
+                    "USER",
+                    userId,
+                    "User role changed from "
+                            + previousRole + " to " + newRole,
+                    metadata,
+                    null,
+                    null
+            );
+        }
 
         return UserResponse.from(user);
     }

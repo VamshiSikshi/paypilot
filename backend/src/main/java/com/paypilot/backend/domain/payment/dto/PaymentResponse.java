@@ -3,6 +3,7 @@ package com.paypilot.backend.domain.payment.dto;
 import com.paypilot.backend.domain.payment.Payment;
 import com.paypilot.backend.domain.payment.PaymentStatus;
 import com.paypilot.backend.domain.payment.RefundStatus;
+import com.paypilot.backend.domain.payment.PaymentRefundStatus;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -30,7 +31,7 @@ public record PaymentResponse(
         BigDecimal fee,
         BigDecimal tax,
         BigDecimal amountRefunded,
-        RefundStatus refundStatus,
+        PaymentRefundStatus refundStatus,
         Boolean captured,
         Boolean international,
         String description,
@@ -43,7 +44,7 @@ public record PaymentResponse(
                 payment.getMerchant().getId(),
                 payment.getRazorpayPaymentId(),
                 payment.getRazorpayOrderId(),
-                payment.getAmount(),
+                BigDecimal.valueOf(payment.getAmount(), 2),
                 payment.getCurrency(),
                 payment.getStatus(),
                 payment.getMethod(),
@@ -58,9 +59,9 @@ public record PaymentResponse(
                 payment.getUpdatedAt(),
                 payment.getLastSyncedAt(),
                 payment.getOrder() != null ? payment.getOrder().getId() : null,
-                payment.getFee(),
-                payment.getTax(),
-                payment.getAmountRefunded(),
+                BigDecimal.valueOf(payment.getFee(), 2),
+                BigDecimal.valueOf(payment.getTax(), 2),
+                BigDecimal.valueOf(payment.getAmountRefunded(), 2),
                 payment.getRefundStatus(),
                 payment.getCaptured(),
                 payment.getInternational(),

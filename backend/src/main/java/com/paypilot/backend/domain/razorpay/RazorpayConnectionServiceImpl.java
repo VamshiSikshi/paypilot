@@ -123,6 +123,22 @@ public class RazorpayConnectionServiceImpl
             );
         }
 
+        Optional<Merchant> merchantWithAccount =
+                merchantRepository.findByRazorpayAccountId(externalAccountId);
+
+        if (merchantWithAccount.isPresent()
+                && !Objects.equals(
+                merchantWithAccount.get().getId(),
+                merchant.getId()
+        )) {
+            throw new IllegalStateException(
+                    "Razorpay account is already linked to another merchant"
+            );
+        }
+
+// Persist the Razorpay account ID on the merchant.
+        merchant.connectRazorpayAccount(externalAccountId);
+
         connection.updateTokenReferences(
                 accessTokenReference,
                 refreshTokenReference,

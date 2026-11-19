@@ -12,18 +12,21 @@ public interface UserService {
 
     UserResponse createUser(
             Long merchantId,
+            Long actorUserId,
             CreateUserRequest request
     );
 
     UserResponse updateUser(
             Long merchantId,
             Long userId,
+            Long actorUserId,
             UpdateUserRequest request
     );
 
     UserResponse updateRole(
             Long merchantId,
             Long userId,
+            Long actorUserId,
             UpdateUserRoleRequest request
     );
 

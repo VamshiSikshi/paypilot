@@ -167,6 +167,7 @@ class UserSecurityTest {
 
         then(userService).should().createUser(
                 org.mockito.ArgumentMatchers.eq(10L),
+                org.mockito.ArgumentMatchers.eq(5L),
                 org.mockito.ArgumentMatchers.any(
                         com.paypilot.backend.domain.user.dto.CreateUserRequest.class)
         );
@@ -191,6 +192,7 @@ class UserSecurityTest {
         then(userService).should().updateUser(
                 org.mockito.ArgumentMatchers.eq(10L),
                 org.mockito.ArgumentMatchers.eq(20L),
+                org.mockito.ArgumentMatchers.eq(5L),
                 org.mockito.ArgumentMatchers.any(
                         com.paypilot.backend.domain.user.dto.UpdateUserRequest.class)
         );
@@ -212,6 +214,7 @@ class UserSecurityTest {
         then(userService).should().updateRole(
                 org.mockito.ArgumentMatchers.eq(10L),
                 org.mockito.ArgumentMatchers.eq(20L),
+                org.mockito.ArgumentMatchers.eq(5L),
                 org.mockito.ArgumentMatchers.any(
                         com.paypilot.backend.domain.user.dto.UpdateUserRoleRequest.class)
         );

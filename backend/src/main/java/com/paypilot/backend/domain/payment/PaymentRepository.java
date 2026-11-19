@@ -15,4 +15,6 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             Long merchantId,
             Long paymentId
     );
+
+    Optional<Payment> findByRazorpayPaymentId(String razorpayPaymentId);
 }

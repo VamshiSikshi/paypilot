@@ -49,8 +49,8 @@ class AuthServiceImplTest {
         UserAuthAccount account = mock(UserAuthAccount.class);
 
         when(repository
-                .findByUserMerchantRazorpayAccountIdAndUserEmail(
-                        "acc_test_merchant",
+                .findByUserMerchantMerchantCodeAndUserEmail(
+                        "PP-TEST12345678",
                         "user@example.com"
                 ))
                 .thenReturn(Optional.of(account));
@@ -94,7 +94,7 @@ class AuthServiceImplTest {
 
         AuthResponse response = service.login(
                 new LoginRequest(
-                        "acc_test_merchant",
+                        "PP-TEST12345678",
                         "user@example.com",
                         "correct-password"
                 )
@@ -139,8 +139,8 @@ class AuthServiceImplTest {
         User user = mock(User.class);
 
         when(repository
-                .findByUserMerchantRazorpayAccountIdAndUserEmail(
-                        "acc_test_merchant",
+                .findByUserMerchantMerchantCodeAndUserEmail(
+                        "PP-TEST12345678",
                         "user@example.com"
                 ))
                 .thenReturn(Optional.of(account));
@@ -171,7 +171,7 @@ class AuthServiceImplTest {
                 InvalidCredentialsException.class,
                 () -> service.login(
                         new LoginRequest(
-                                "acc_test_merchant",
+                                "PP-TEST12345678",
                                 "user@example.com",
                                 "wrong-password"
                         )
@@ -199,8 +199,8 @@ class AuthServiceImplTest {
         User user = mock(User.class);
 
         when(repository
-                .findByUserMerchantRazorpayAccountIdAndUserEmail(
-                        "acc_test_merchant",
+                .findByUserMerchantMerchantCodeAndUserEmail(
+                        "PP-TEST12345678",
                         "user@example.com"
                 ))
                 .thenReturn(Optional.of(account));
@@ -225,7 +225,7 @@ class AuthServiceImplTest {
                 InvalidCredentialsException.class,
                 () -> service.login(
                         new LoginRequest(
-                                "acc_test_merchant",
+                                "PP-TEST12345678",
                                 "user@example.com",
                                 "correct-password"
                         )
@@ -240,7 +240,7 @@ class AuthServiceImplTest {
     }
 
     @Test
-    void shouldUseMerchantAccountIdForAuthenticationLookup() {
+    void shouldUseMerchantCodeForAuthenticationLookup() {
         UserAuthAccountRepository repository =
                 mock(UserAuthAccountRepository.class);
         UserRepository userRepository =
@@ -257,8 +257,8 @@ class AuthServiceImplTest {
         Merchant merchant = mock(Merchant.class);
 
         when(repository
-                .findByUserMerchantRazorpayAccountIdAndUserEmail(
-                        "acc_test_merchant",
+                .findByUserMerchantMerchantCodeAndUserEmail(
+                        "PP-TEST12345678",
                         "user@example.com"
                 ))
                 .thenReturn(Optional.of(account));
@@ -301,14 +301,14 @@ class AuthServiceImplTest {
 
         service.login(
                 new LoginRequest(
-                        "acc_test_merchant",
+                        "PP-TEST12345678",
                         "user@example.com",
                         "correct-password"
                 )
         );
 
-        verify(repository).findByUserMerchantRazorpayAccountIdAndUserEmail(
-                "acc_test_merchant",
+        verify(repository).findByUserMerchantMerchantCodeAndUserEmail(
+                "PP-TEST12345678",
                 "user@example.com"
         );
     }
@@ -341,8 +341,8 @@ class AuthServiceImplTest {
                 .thenReturn(identity);
 
         when(repository
-                .findByUserMerchantRazorpayAccountIdAndProviderAndProviderUserId(
-                        "acc_test_merchant",
+                .findByUserMerchantMerchantCodeAndProviderAndProviderUserId(
+                        "PP-TEST12345678",
                         AuthProvider.GOOGLE,
                         "google-user-123"
                 ))
@@ -379,7 +379,7 @@ class AuthServiceImplTest {
 
         AuthResponse response = service.loginWithGoogle(
                 new GoogleLoginRequest(
-                        "acc_test_merchant",
+                        "PP-TEST12345678",
                         "google-id-token"
                 )
         );
@@ -423,8 +423,8 @@ class AuthServiceImplTest {
                 .verify("google-id-token");
 
         verify(repository)
-                .findByUserMerchantRazorpayAccountIdAndProviderAndProviderUserId(
-                        "acc_test_merchant",
+                .findByUserMerchantMerchantCodeAndProviderAndProviderUserId(
+                        "PP-TEST12345678",
                         AuthProvider.GOOGLE,
                         "google-user-123"
                 );
@@ -461,8 +461,8 @@ class AuthServiceImplTest {
                 .thenReturn(identity);
 
         when(repository
-                .findByUserMerchantRazorpayAccountIdAndProviderAndProviderUserId(
-                        "acc_test_merchant",
+                .findByUserMerchantMerchantCodeAndProviderAndProviderUserId(
+                        "PP-TEST12345678",
                         AuthProvider.GOOGLE,
                         "google-user-999"
                 ))
@@ -480,7 +480,7 @@ class AuthServiceImplTest {
                 InvalidCredentialsException.class,
                 () -> service.loginWithGoogle(
                         new GoogleLoginRequest(
-                                "acc_test_merchant",
+                                "PP-TEST12345678",
                                 "google-id-token"
                         )
                 )
@@ -518,8 +518,8 @@ class AuthServiceImplTest {
                 .thenReturn(identity);
 
         when(repository
-                .findByUserMerchantRazorpayAccountIdAndProviderAndProviderUserId(
-                        "acc_test_merchant",
+                .findByUserMerchantMerchantCodeAndProviderAndProviderUserId(
+                        "PP-TEST12345678",
                         AuthProvider.GOOGLE,
                         "google-user-123"
                 ))
@@ -542,7 +542,7 @@ class AuthServiceImplTest {
                 InvalidCredentialsException.class,
                 () -> service.loginWithGoogle(
                         new GoogleLoginRequest(
-                                "acc_test_merchant",
+                                "PP-TEST12345678",
                                 "google-id-token"
                         )
                 )

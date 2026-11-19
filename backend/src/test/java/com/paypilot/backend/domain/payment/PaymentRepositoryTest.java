@@ -5,9 +5,6 @@ import com.paypilot.backend.domain.merchant.MerchantRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-
-import java.math.BigDecimal;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest(properties = "spring.flyway.enabled=false")
@@ -36,7 +33,7 @@ class PaymentRepositoryTest {
                         merchant,
                         "pay_test_123",
                         "order_test_123",
-                        new BigDecimal("1500.00"),
+                        150000L,
                         "INR",
                         "card"
                 )
@@ -53,14 +50,12 @@ class PaymentRepositoryTest {
                 .isEqualTo(merchant.getId());
         assertThat(result.get().getRazorpayPaymentId())
                 .isEqualTo("pay_test_123");
-        assertThat(result.get().getAmount())
-                .isEqualByComparingTo("1500.00");
+        assertThat(result.get().getAmount()).isEqualTo(150000L);
+        assertThat(result.get().getAmountRefunded()).isEqualTo(0L);
         assertThat(result.get().getStatus())
                 .isEqualTo(PaymentStatus.CREATED);
         assertThat(result.get().getRefundStatus())
-                .isEqualTo(RefundStatus.NOT_REFUNDED);
-        assertThat(result.get().getAmountRefunded())
-                .isEqualByComparingTo("0.00");
+                .isEqualTo(PaymentRefundStatus.NOT_REFUNDED);
         assertThat(result.get().getCaptured())
                 .isFalse();
     }
@@ -82,7 +77,7 @@ class PaymentRepositoryTest {
                         merchant,
                         "pay_lookup_123",
                         "order_lookup_123",
-                        new BigDecimal("1500.00"),
+                        150000L,
                         "INR",
                         "card"
                 )

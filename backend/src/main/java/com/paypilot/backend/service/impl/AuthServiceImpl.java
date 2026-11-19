@@ -49,7 +49,7 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse login(LoginRequest request) {
         UserAuthAccount account =
                 userAuthAccountRepository
-                        .findByUserMerchantRazorpayAccountIdAndUserEmail(
+                        .findByUserMerchantMerchantCodeAndUserEmail(
                                 request.merchantAccountId(),
                                 request.email()
                         )
@@ -92,7 +92,7 @@ public class AuthServiceImpl implements AuthService {
 
         UserAuthAccount account =
                 userAuthAccountRepository
-                        .findByUserMerchantRazorpayAccountIdAndProviderAndProviderUserId(
+                        .findByUserMerchantMerchantCodeAndProviderAndProviderUserId(
                                 request.merchantAccountId(),
                                 AuthProvider.GOOGLE,
                                 identity.subject()

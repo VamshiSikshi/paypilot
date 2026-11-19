@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Table(name = "merchants")
@@ -19,7 +20,10 @@ public class Merchant {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "razorpay_account_id", nullable = false, unique = true, length = 100)
+    @Column(name = "merchant_code", nullable = false, unique = true, length = 30)
+    private String merchantCode;
+
+    @Column(name = "razorpay_account_id", unique = true, length = 100)
     private String razorpayAccountId;
 
     @Column(name = "business_name", nullable = false, length = 200)
@@ -50,6 +54,7 @@ public class Merchant {
     protected Merchant() {
     }
 
+    // Backward-compatible constructor for existing code and tests.
     public Merchant(
             String razorpayAccountId,
             String businessName,
@@ -57,7 +62,23 @@ public class Merchant {
             String defaultCurrency,
             String timezone
     ) {
+        this(
+                businessName,
+                country,
+                defaultCurrency,
+                timezone
+        );
         this.razorpayAccountId = razorpayAccountId;
+    }
+
+    // Constructor for self-service registration.
+    public Merchant(
+            String businessName,
+            String country,
+            String defaultCurrency,
+            String timezone
+    ) {
+        this.merchantCode = generateMerchantCode();
         this.businessName = businessName;
         this.country = country;
         this.defaultCurrency = defaultCurrency;
@@ -69,8 +90,20 @@ public class Merchant {
         this.updatedAt = now;
     }
 
+    private static String generateMerchantCode() {
+        return "PP-" + UUID.randomUUID()
+                .toString()
+                .replace("-", "")
+                .substring(0, 12)
+                .toUpperCase();
+    }
+
     public Long getId() {
         return id;
+    }
+
+    public String getMerchantCode() {
+        return merchantCode;
     }
 
     public String getRazorpayAccountId() {
@@ -109,6 +142,16 @@ public class Merchant {
         return updatedAt;
     }
 
+    public void connectRazorpayAccount(String razorpayAccountId) {
+        if (razorpayAccountId == null || razorpayAccountId.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Razorpay account ID is required"
+            );
+        }
+
+        this.razorpayAccountId = razorpayAccountId;
+        this.updatedAt = Instant.now();
+    }
 
     public void updateStatus(MerchantStatus status) {
         this.status = status;

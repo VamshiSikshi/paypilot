@@ -27,5 +27,16 @@ public interface UserAuthAccountRepository
             AuthProvider provider,
             String providerUserId
     );
+
+    Optional<UserAuthAccount> findByUserMerchantMerchantCodeAndUserEmail(
+            String merchantCode,
+            String email
+    );
+
+    Optional<UserAuthAccount> findByUserMerchantMerchantCodeAndProviderAndProviderUserId(
+            String merchantCode,
+            AuthProvider provider,
+            String providerUserId
+    );
 }
 

@@ -1,8 +1,14 @@
-
 package com.paypilot.backend.controller;
 
+import com.paypilot.backend.client.RazorpayPaymentClient;
 import com.paypilot.backend.domain.payment.PaymentService;
+import com.paypilot.backend.domain.payment.PaymentSyncOrchestrationService;
 import com.paypilot.backend.domain.payment.dto.PaymentResponse;
+import com.paypilot.backend.domain.payment.dto.PaymentSyncResponse;
+import com.paypilot.backend.domain.razorpay.RazorpayConnectionService;
+import com.paypilot.backend.domain.razorpay.RazorpayTokenStorageService;
+import com.paypilot.backend.domain.sync.SyncJobLifecycleService;
+import com.paypilot.backend.domain.payment.PaymentSyncPersistenceService;
 import com.paypilot.backend.security.AuthenticatedUser;
 import com.paypilot.backend.security.AuthenticatedUserContext;
 import com.paypilot.backend.security.JwtAuthenticationFilter;
@@ -19,11 +25,13 @@ import java.time.Instant;
 
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.paypilot.backend.exception.ResourceNotFoundException;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
 @WebMvcTest(PaymentController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -36,10 +44,29 @@ class PaymentControllerTest {
     private PaymentService paymentService;
 
     @MockitoBean
+    private PaymentSyncOrchestrationService paymentSyncOrchestrationService;
+
+    @MockitoBean
     private AuthenticatedUserContext authenticatedUserContext;
 
     @MockitoBean
     private JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    // Dependencies required by the orchestration service's application context.
+    @MockitoBean
+    private RazorpayConnectionService connectionService;
+
+    @MockitoBean
+    private RazorpayTokenStorageService tokenStorageService;
+
+    @MockitoBean
+    private RazorpayPaymentClient paymentClient;
+
+    @MockitoBean
+    private PaymentSyncPersistenceService persistenceService;
+
+    @MockitoBean
+    private SyncJobLifecycleService syncJobLifecycleService;
 
     @Test
     void shouldReturnPaymentForAuthenticatedMerchant() throws Exception {
@@ -113,5 +140,45 @@ class PaymentControllerTest {
                 .andExpect(jsonPath("$.error").value("RESOURCE_NOT_FOUND"))
                 .andExpect(jsonPath("$.message")
                         .value("Payment not found: " + paymentId));
+    }
+
+    @Test
+    void shouldSyncPaymentsForAuthenticatedMerchant() throws Exception {
+        Long merchantId = 10L;
+        Long jobId = 100L;
+
+        Instant startedAt = Instant.parse("2026-11-17T15:00:00Z");
+        Instant completedAt = Instant.parse("2026-11-17T15:01:00Z");
+
+        given(authenticatedUserContext.getCurrentUser())
+                .willReturn(new AuthenticatedUser(
+                        5L, merchantId, UserRole.OWNER
+                ));
+
+        given(paymentSyncOrchestrationService.syncPayments(merchantId))
+                .willReturn(new PaymentSyncResponse(
+                        jobId,
+                        com.paypilot.backend.domain.sync.SyncJobStatus.COMPLETED,
+                        25,
+                        20,
+                        5,
+                        startedAt,
+                        completedAt,
+                        completedAt,
+                        "Payment synchronization completed successfully"
+                ));
+
+        mockMvc.perform(post("/api/v1/payments/sync"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.syncJobId").value(jobId))
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.fetched").value(25))
+                .andExpect(jsonPath("$.created").value(20))
+                .andExpect(jsonPath("$.updated").value(5))
+                .andExpect(jsonPath("$.message")
+                        .value("Payment synchronization completed successfully"));
+
+        then(paymentSyncOrchestrationService).should()
+                .syncPayments(merchantId);
     }
 }

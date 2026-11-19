@@ -41,7 +41,7 @@ class RefundRepositoryTest {
                         merchant,
                         "pay_test_123",
                         "order_test_123",
-                        new BigDecimal("1500.00"),
+                        150000L,
                         "INR",
                         "card"
                 )
@@ -96,7 +96,7 @@ class RefundRepositoryTest {
                         merchant,
                         "pay_refund_lookup",
                         "order_refund_lookup",
-                        new BigDecimal("1500.00"),
+                        150000L,
                         "INR",
                         "card"
                 )
@@ -149,7 +149,7 @@ class RefundRepositoryTest {
                         firstMerchant,
                         "pay_refund_shared",
                         "order_refund_shared",
-                        new BigDecimal("1500.00"),
+                        150000L,
                         "INR",
                         "card"
                 )

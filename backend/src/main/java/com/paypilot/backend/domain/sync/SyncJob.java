@@ -2,6 +2,7 @@ package com.paypilot.backend.domain.sync;
 
 import com.paypilot.backend.domain.merchant.Merchant;
 import jakarta.persistence.*;
+import java.util.Objects;
 
 import java.time.Instant;
 
@@ -21,14 +22,6 @@ public class SyncJob {
     @Column(name = "resource_type", nullable = false, length = 50)
     private SyncResourceType resourceType;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private SyncJobStatus status;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "trigger_type", nullable = false, length = 20)
-    private SyncTriggerType triggerType;
-
     @Column(name = "started_at")
     private Instant startedAt;
 
@@ -44,14 +37,20 @@ public class SyncJob {
     @Column(name = "records_updated", nullable = false)
     private Integer recordsUpdated;
 
-    @Column(name = "error_message", length = 1000)
-    private String errorMessage;
-
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    @Column(nullable = false, length = 30)
+    private SyncJobStatus status;
+
+    @Column(name = "trigger_type", nullable = false, length = 30)
+    private SyncTriggerType triggerType;
+
+    @Column(name = "error_message", columnDefinition = "TEXT")
+    private String errorMessage;
 
     protected SyncJob() {
     }
@@ -124,5 +123,96 @@ public class SyncJob {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public void markRunning(Instant startedAt) {
+        Objects.requireNonNull(startedAt, "Started time is required");
+
+        if (status != SyncJobStatus.PENDING) {
+            throw new IllegalStateException(
+                    "Only pending jobs can start"
+            );
+        }
+
+        this.status = SyncJobStatus.RUNNING;
+        this.startedAt = startedAt;
+        this.updatedAt = startedAt;
+    }
+
+    public void markCompleted(
+            int recordsProcessed,
+            int recordsCreated,
+            int recordsUpdated,
+            Instant completedAt
+    ) {
+        validateCounts(recordsProcessed, recordsCreated, recordsUpdated);
+        Objects.requireNonNull(completedAt, "Completion time is required");
+
+        if (status != SyncJobStatus.RUNNING) {
+            throw new IllegalStateException(
+                    "Only running jobs can complete"
+            );
+        }
+
+        this.recordsProcessed = recordsProcessed;
+        this.recordsCreated = recordsCreated;
+        this.recordsUpdated = recordsUpdated;
+        this.status = SyncJobStatus.COMPLETED;
+        this.completedAt = completedAt;
+        this.errorMessage = null;
+        this.updatedAt = completedAt;
+    }
+
+    public void markFailed(
+            int recordsProcessed,
+            int recordsCreated,
+            int recordsUpdated,
+            String errorMessage,
+            Instant completedAt
+    ) {
+        validateCounts(recordsProcessed, recordsCreated, recordsUpdated);
+        Objects.requireNonNull(completedAt, "Completion time is required");
+
+        if (status != SyncJobStatus.RUNNING) {
+            throw new IllegalStateException(
+                    "Only running jobs can fail"
+            );
+        }
+
+        this.recordsProcessed = recordsProcessed;
+        this.recordsCreated = recordsCreated;
+        this.recordsUpdated = recordsUpdated;
+        this.status = SyncJobStatus.FAILED;
+        this.errorMessage = sanitizeErrorMessage(errorMessage);
+        this.completedAt = completedAt;
+        this.updatedAt = completedAt;
+    }
+
+    private void validateCounts(
+            int processed,
+            int created,
+            int updated
+    ) {
+        if (processed < 0 || created < 0 || updated < 0) {
+            throw new IllegalArgumentException(
+                    "Record counts cannot be negative"
+            );
+        }
+
+        if (created + (long) updated > processed) {
+            throw new IllegalArgumentException(
+                    "Created and updated counts cannot exceed processed records"
+            );
+        }
+    }
+
+    private String sanitizeErrorMessage(String message) {
+        if (message == null || message.isBlank()) {
+            return "Payment synchronization failed";
+        }
+
+        return message.length() <= 1000
+                ? message
+                : message.substring(0, 1000);
     }
 }

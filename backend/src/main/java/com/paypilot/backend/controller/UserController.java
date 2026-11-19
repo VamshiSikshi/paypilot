@@ -50,7 +50,7 @@ public class UserController {
         AuthenticatedUser user =
                 authenticatedUserContext.getCurrentUser();
 
-        return userService.createUser(user.merchantId(), request);
+        return userService.createUser(user.merchantId(), user.userId(), request);
     }
 
     @PutMapping("/{userId}")
@@ -64,6 +64,7 @@ public class UserController {
         return userService.updateUser(
                 user.merchantId(),
                 userId,
+                user.userId(),
                 request
         );
     }
@@ -79,6 +80,7 @@ public class UserController {
         return userService.updateRole(
                 user.merchantId(),
                 userId,
+                user.userId(),
                 request
         );
     }

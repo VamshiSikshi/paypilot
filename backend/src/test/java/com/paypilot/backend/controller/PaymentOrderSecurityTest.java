@@ -19,7 +19,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
@@ -31,6 +30,8 @@ import com.paypilot.backend.controller.RefundController;
 import com.paypilot.backend.domain.sync.SyncService;
 import com.paypilot.backend.domain.settlement.SettlementService;
 import com.paypilot.backend.domain.reconciliation.ReconciliationService;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import com.paypilot.backend.domain.payment.PaymentSyncOrchestrationService;
 
 @WebMvcTest(controllers = {
         PaymentController.class,
@@ -75,6 +76,9 @@ class PaymentOrderSecurityTest {
 
     @MockitoBean
     private ReconciliationService reconciliationService;
+
+    @MockitoBean
+    private PaymentSyncOrchestrationService paymentSyncOrchestrationService;
 
     @Test
     void shouldRejectPaymentRequestWithoutJwt() throws Exception {
