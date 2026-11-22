@@ -47,14 +47,30 @@ public class RazorpayTokenStorageServiceImpl
                         new IllegalArgumentException("Merchant not found"));
 
         String encryptedAccessToken = encryptionService.encrypt(accessToken);
-        String encryptedRefreshToken = StringUtils.hasText(refreshToken)
-                ? encryptionService.encrypt(refreshToken)
-                : null;
         String keyVersion = encryptionService.getKeyVersion();
 
         RazorpayOAuthToken tokenRecord = tokenRepository
                 .findByMerchantId(merchantId)
                 .orElse(null);
+
+        String encryptedRefreshToken = null;
+
+        if (StringUtils.hasText(refreshToken)) {
+            // A new refresh token was supplied: encrypt and replace it.
+            encryptedRefreshToken = encryptionService.encrypt(refreshToken);
+
+        } else if (tokenRecord != null
+                && StringUtils.hasText(tokenRecord.getRefreshTokenCiphertext())) {
+
+            // No new refresh token: preserve the existing one.
+            String existingRefreshToken = encryptionService.decrypt(
+                    tokenRecord.getRefreshTokenCiphertext(),
+                    tokenRecord.getEncryptionKeyVersion()
+            );
+
+            // Re-encrypt using the currently active encryption key.
+            encryptedRefreshToken = encryptionService.encrypt(existingRefreshToken);
+        }
 
         if (tokenRecord == null) {
             tokenRecord = new RazorpayOAuthToken(

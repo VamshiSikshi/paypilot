@@ -211,4 +211,81 @@ class RazorpayTokenStorageServiceImplTest {
 
         verifyNoInteractions(encryptionService);
     }
+
+    @Test
+    void shouldPreserveExistingRefreshTokenWhenReconnectOmitsIt() {
+        Long merchantId = 10L;
+        RazorpayOAuthToken existing = mock(RazorpayOAuthToken.class);
+
+        when(merchantRepository.findById(merchantId))
+                .thenReturn(Optional.of(merchant));
+        when(tokenRepository.findByMerchantId(merchantId))
+                .thenReturn(Optional.of(existing));
+
+        when(existing.getRefreshTokenCiphertext())
+                .thenReturn("existing-encrypted-refresh");
+        when(existing.getEncryptionKeyVersion()).thenReturn("v1");
+
+        when(encryptionService.encrypt("new-access"))
+                .thenReturn("new-encrypted-access");
+        when(encryptionService.decrypt(
+                "existing-encrypted-refresh",
+                "v1"
+        )).thenReturn("existing-refresh-token");
+        when(encryptionService.encrypt("existing-refresh-token"))
+                .thenReturn("existing-encrypted-refresh");
+
+        when(encryptionService.getKeyVersion()).thenReturn("v1");
+
+        when(tokenRepository.saveAndFlush(existing)).thenReturn(existing);
+        when(existing.getId()).thenReturn(42L);
+
+        String reference = service.storeTokens(
+                merchantId,
+                "new-access",
+                null
+        );
+
+        assertEquals("razorpay-oauth-token:42", reference);
+
+        verify(existing).updateEncryptedTokens(
+                "new-encrypted-access",
+                "existing-encrypted-refresh",
+                "v1"
+        );
+    }
+
+    @Test
+    void shouldReEncryptPreservedRefreshTokenWhenKeyVersionChanges() {
+        Long merchantId = 10L;
+        RazorpayOAuthToken existing = mock(RazorpayOAuthToken.class);
+
+        when(merchantRepository.findById(merchantId))
+                .thenReturn(Optional.of(merchant));
+        when(tokenRepository.findByMerchantId(merchantId))
+                .thenReturn(Optional.of(existing));
+
+        when(existing.getRefreshTokenCiphertext())
+                .thenReturn("old-encrypted-refresh");
+        when(existing.getEncryptionKeyVersion()).thenReturn("v1");
+
+        when(encryptionService.encrypt("new-access"))
+                .thenReturn("new-encrypted-access");
+        when(encryptionService.decrypt("old-encrypted-refresh", "v1"))
+                .thenReturn("old-refresh-secret");
+        when(encryptionService.encrypt("old-refresh-secret"))
+                .thenReturn("re-encrypted-refresh");
+        when(encryptionService.getKeyVersion()).thenReturn("v2");
+
+        when(tokenRepository.saveAndFlush(existing)).thenReturn(existing);
+        when(existing.getId()).thenReturn(42L);
+
+        service.storeTokens(merchantId, "new-access", null);
+
+        verify(existing).updateEncryptedTokens(
+                "new-encrypted-access",
+                "re-encrypted-refresh",
+                "v2"
+        );
+    }
 }

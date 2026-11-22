@@ -147,4 +147,48 @@ class RazorpayConnectionLifecycleTest {
                         "payments:read"
                 ));
     }
+
+    @Test
+    void shouldPreserveExistingRefreshTokenReferenceWhenReconnectOmitsIt() {
+        RazorpayConnection connection =
+                new RazorpayConnection(merchant, "acct_test_123");
+
+        connection.updateTokenReferences(
+                "old-access-reference",
+                "old-refresh-reference",
+                Instant.parse("2027-01-01T00:00:00Z"),
+                "payments:read"
+        );
+
+        connection.updateTokenReferences(
+                "new-access-reference",
+                null,
+                Instant.parse("2027-02-01T00:00:00Z"),
+                "payments:read"
+        );
+
+        assertThat(connection.getAccessTokenReference())
+                .isEqualTo("new-access-reference");
+
+        assertThat(connection.getRefreshTokenReference())
+                .isEqualTo("old-refresh-reference");
+    }
+
+    @Test
+    void shouldAllowInitialConnectionWithoutRefreshToken() {
+        RazorpayConnection connection =
+                new RazorpayConnection(merchant, "acct_test_123");
+
+        connection.updateTokenReferences(
+                "access-reference",
+                null,
+                Instant.parse("2027-01-01T00:00:00Z"),
+                "payments:read"
+        );
+
+        assertThat(connection.getAccessTokenReference())
+                .isEqualTo("access-reference");
+
+        assertThat(connection.getRefreshTokenReference()).isNull();
+    }
 }

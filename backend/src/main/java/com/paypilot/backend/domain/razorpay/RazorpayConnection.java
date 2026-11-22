@@ -99,7 +99,9 @@ public class RazorpayConnection {
         }
 
         this.accessTokenReference = accessTokenReference;
-        this.refreshTokenReference = refreshTokenReference;
+        if (refreshTokenReference != null && !refreshTokenReference.isBlank()) {
+            this.refreshTokenReference = refreshTokenReference;
+        }
         this.tokenExpiresAt = tokenExpiresAt;
         this.grantedScopes = grantedScopes;
 
