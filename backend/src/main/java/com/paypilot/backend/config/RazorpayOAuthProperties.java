@@ -10,6 +10,7 @@ public record RazorpayOAuthProperties(
         String scope,
         String authorizationUri,
         String tokenUri,
-        String mode
+        String mode,
+        String frontendRedirectUrl
 ) {
 }

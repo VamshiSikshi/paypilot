@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { CheckCircle2, Copy, Check } from 'lucide-react'
 import { useAuth } from './AuthContext'
 
 export default function RegisterPage() {
@@ -15,6 +16,8 @@ export default function RegisterPage() {
 
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [registrationResult, setRegistrationResult] = useState(null)
+  const [copied, setCopied] = useState(false)
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -37,8 +40,15 @@ export default function RegisterPage() {
     setIsSubmitting(true)
 
     try {
-      await register(formData)
-      navigate('/', { replace: true })
+      const response = await register(formData)
+
+      if (!response?.merchantCode) {
+        throw new Error(
+          'Registration succeeded, but the Merchant Code was not returned. Please contact support before continuing.'
+        )
+      }
+
+      setRegistrationResult(response)
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -51,8 +61,122 @@ export default function RegisterPage() {
     }
   }
 
+
+async function handleCopyMerchantCode() {
+  const merchantCode = registrationResult?.merchantCode
+
+  if (!merchantCode) {
+    setError('Merchant Code is unavailable.')
+    return
+  }
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(merchantCode)
+    } else {
+      const textArea = document.createElement('textarea')
+      textArea.value = merchantCode
+      textArea.style.position = 'fixed'
+      textArea.style.left = '-9999px'
+
+      document.body.appendChild(textArea)
+      textArea.select()
+
+      const success = document.execCommand('copy')
+      document.body.removeChild(textArea)
+
+      if (!success) {
+        throw new Error('Clipboard copy failed.')
+      }
+    }
+
+    setCopied(true)
+    setError('')
+  } catch (error) {
+    setCopied(false)
+    setError('Unable to copy Merchant Code. Please select and copy it manually.')
+  }
+
+  setTimeout(() => setCopied(false), 2000)
+}
+
+
   const inputClass =
     'w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100'
+
+  if (registrationResult) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+          <div className="mb-6 text-center">
+            <CheckCircle2 className="mx-auto h-14 w-14 text-green-600" />
+
+            <h1 className="mt-4 text-2xl font-bold text-slate-900">
+              Registration successful!
+            </h1>
+
+            <p className="mt-2 text-sm text-slate-500">
+              Your PayPilot merchant workspace has been created.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-blue-200 bg-blue-50 p-5">
+            <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
+              Your Merchant Code
+            </p>
+
+            <p className="mt-3 break-all text-xl font-bold text-slate-900">
+              {registrationResult.merchantCode}
+            </p>
+
+
+<button
+  type="button"
+  onClick={handleCopyMerchantCode}
+  className="mt-5 inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white px-4 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
+>
+  {copied ? (
+    <>
+      <Check className="h-5 w-5" />
+      Copied!
+    </>
+  ) : (
+    <>
+      <Copy className="h-5 w-5" />
+      Copy Merchant Code
+    </>
+  )}
+</button>
+
+          </div>
+
+          <div className="mt-5 rounded-lg bg-amber-50 p-4">
+            <p className="text-sm font-medium text-amber-800">
+              Important: Save your Merchant Code.
+            </p>
+            <p className="mt-1 text-xs text-amber-700">
+              You will need this code along with your email and password
+              whenever you sign in to PayPilot.
+            </p>
+          </div>
+
+          {error && (
+            <p role="alert" className="mt-4 text-sm text-red-600">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="button"
+            onClick={() => navigate('/', { replace: true })}
+            className="mt-6 w-full rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+          >
+            Continue to Dashboard
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
@@ -68,7 +192,6 @@ export default function RegisterPage() {
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-
           <div className="mb-6">
             <h2 className="text-2xl font-semibold text-slate-900">
               Create your account
@@ -88,12 +211,8 @@ export default function RegisterPage() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
-
             <div>
-              <label
-                htmlFor="businessName"
-                className="mb-2 block text-sm font-medium text-slate-700"
-              >
+              <label htmlFor="businessName" className="mb-2 block text-sm font-medium text-slate-700">
                 Business name
               </label>
               <input
@@ -111,10 +230,7 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label
-                htmlFor="ownerName"
-                className="mb-2 block text-sm font-medium text-slate-700"
-              >
+              <label htmlFor="ownerName" className="mb-2 block text-sm font-medium text-slate-700">
                 Owner name
               </label>
               <input
@@ -132,10 +248,7 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label
-                htmlFor="email"
-                className="mb-2 block text-sm font-medium text-slate-700"
-              >
+              <label htmlFor="email" className="mb-2 block text-sm font-medium text-slate-700">
                 Business email
               </label>
               <input
@@ -153,10 +266,7 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label
-                htmlFor="password"
-                className="mb-2 block text-sm font-medium text-slate-700"
-              >
+              <label htmlFor="password" className="mb-2 block text-sm font-medium text-slate-700">
                 Password
               </label>
               <input
@@ -184,7 +294,6 @@ export default function RegisterPage() {
             >
               {isSubmitting ? 'Creating account...' : 'Create account'}
             </button>
-
           </form>
 
           <div className="mt-6 border-t border-slate-100 pt-5 text-center">
@@ -198,13 +307,11 @@ export default function RegisterPage() {
               </Link>
             </p>
           </div>
-
         </div>
 
         <p className="mt-6 text-center text-xs text-slate-400">
           Secure business payment management with PayPilot.
         </p>
-
       </div>
     </div>
   )

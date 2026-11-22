@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { LockKeyhole, Wallet } from 'lucide-react'
 import { useAuth } from './AuthContext'
 
@@ -159,6 +159,18 @@ export default function LoginPage() {
             <LockKeyhole size={17} />
             {isSubmitting ? 'Signing in...' : 'Sign in'}
           </button>
+
+          <div className="mt-6 border-t border-slate-100 pt-5 text-center">
+                    <p className="text-sm text-slate-600">
+                      Don't have a PayPilot account?{' '}
+                      <Link
+                        to="/register"
+                        className="font-semibold text-blue-600 hover:text-blue-700"
+                      >
+                        Create an account
+                      </Link>
+                    </p>
+                  </div>
         </form>
 
         <p className="mt-6 text-center text-xs text-slate-400">

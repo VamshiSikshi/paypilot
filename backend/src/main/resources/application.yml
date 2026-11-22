@@ -47,3 +47,4 @@ paypilot:
       authorization-uri: ${RAZORPAY_OAUTH_AUTHORIZATION_URI:https://auth.razorpay.com/authorize}
       token-uri: ${RAZORPAY_OAUTH_TOKEN_URI:https://auth.razorpay.com/token}
       mode: ${RAZORPAY_OAUTH_MODE:test}
+      frontend-redirect-url: ${PAYPILOT_FRONTEND_REDIRECT_URL:http://localhost:5173}

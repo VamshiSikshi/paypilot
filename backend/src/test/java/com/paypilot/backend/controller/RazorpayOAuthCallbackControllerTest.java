@@ -5,12 +5,16 @@ import com.paypilot.backend.domain.razorpay.RazorpayOAuthConnectionService;
 import com.paypilot.backend.domain.razorpay.RazorpayOAuthStateService;
 import com.paypilot.backend.domain.razorpay.RazorpayOAuthTokenExchangeService;
 import com.paypilot.backend.domain.razorpay.dto.RazorpayOAuthTokenResponse;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
@@ -35,15 +39,17 @@ class RazorpayOAuthCallbackControllerTest {
 
     @BeforeEach
     void setUp() {
-        RazorpayOAuthProperties properties = new RazorpayOAuthProperties(
-                "test-client-id",
-                "test-client-secret",
-                "https://app.example.com/api/v1/razorpay/callback",
-                "payments:read",
-                "https://auth.razorpay.com/authorize",
-                "https://auth.razorpay.com/token",
-                "test"
-        );
+        RazorpayOAuthProperties properties =
+                new RazorpayOAuthProperties(
+                        "test-client-id",
+                        "test-client-secret",
+                        "https://app.example.com/api/v1/razorpay/callback",
+                        "payments:read",
+                        "https://auth.razorpay.com/authorize",
+                        "https://auth.razorpay.com/token",
+                        "test",
+                        "http://localhost:5173"
+                );
 
         controller = new RazorpayOAuthCallbackController(
                 stateService,
@@ -55,6 +61,7 @@ class RazorpayOAuthCallbackControllerTest {
 
     @Test
     void shouldExchangeCodeAndConnectMerchantWithoutReturningTokens() {
+
         when(stateService.consumeStateAndGetMerchantId("valid-state"))
                 .thenReturn(Optional.of(10L));
 
@@ -68,22 +75,26 @@ class RazorpayOAuthCallbackControllerTest {
                         "Bearer"
                 ));
 
-        var response = controller.handleCallback(
+        ResponseEntity<Void> response = controller.handleCallback(
                 "test-code",
                 "valid-state",
                 null
         );
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals(
-                "Razorpay account connected successfully.",
-                response.getBody()
-        );
-        assertFalse(response.getBody().contains("test-access-token"));
-        assertFalse(response.getBody().contains("test-refresh-token"));
+        assertEquals(HttpStatus.SEE_OTHER, response.getStatusCode());
+
+        assertNotNull(response.getHeaders().getLocation());
+
+        assertTrue(response.getHeaders().getLocation().toString()
+                .contains("/integrations?connection=success"));
+
+        assertNull(response.getBody());
 
         verify(stateService).consumeStateAndGetMerchantId("valid-state");
-        verify(tokenExchangeService).exchangeAuthorizationCode("test-code");
+
+        verify(tokenExchangeService)
+                .exchangeAuthorizationCode("test-code");
+
         verify(connectionService).completeAuthorization(
                 eq(10L),
                 eq("acc_test_123"),
@@ -96,81 +107,107 @@ class RazorpayOAuthCallbackControllerTest {
 
     @Test
     void shouldRejectMissingState() {
+
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
-                () -> controller.handleCallback("test-code", " ", null)
+                () -> controller.handleCallback(
+                        "test-code",
+                        " ",
+                        null
+                )
         );
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
-        verifyNoInteractions(stateService, tokenExchangeService,
-                connectionService);
+
+        verifyNoInteractions(
+                stateService,
+                tokenExchangeService,
+                connectionService
+        );
     }
 
     @Test
     void shouldRejectInvalidOrReusedState() {
+
         when(stateService.consumeStateAndGetMerchantId("invalid-state"))
                 .thenReturn(Optional.empty());
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
                 () -> controller.handleCallback(
-                        "test-code", "invalid-state", null
+                        "test-code",
+                        "invalid-state",
+                        null
                 )
         );
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+
         verifyNoInteractions(tokenExchangeService, connectionService);
     }
 
     @Test
-    void shouldRejectProviderAuthorizationError() {
+    void shouldRedirectWhenProviderAuthorizationFails() {
+
         when(stateService.consumeStateAndGetMerchantId("valid-state"))
                 .thenReturn(Optional.of(10L));
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
-                () -> controller.handleCallback(
-                        null, "valid-state", "access_denied"
-                )
+        ResponseEntity<Void> response = controller.handleCallback(
+                null,
+                "valid-state",
+                "access_denied"
         );
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertEquals(HttpStatus.SEE_OTHER, response.getStatusCode());
+
+        assertTrue(response.getHeaders().getLocation().toString()
+                .contains("connection=error"));
+
         verifyNoInteractions(tokenExchangeService, connectionService);
     }
 
     @Test
-    void shouldRejectMissingAuthorizationCode() {
+    void shouldRedirectWhenAuthorizationCodeIsMissing() {
+
         when(stateService.consumeStateAndGetMerchantId("valid-state"))
                 .thenReturn(Optional.of(10L));
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
-                () -> controller.handleCallback(
-                        " ", "valid-state", null
-                )
+        ResponseEntity<Void> response = controller.handleCallback(
+                " ",
+                "valid-state",
+                null
         );
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertEquals(HttpStatus.SEE_OTHER, response.getStatusCode());
+
+        assertTrue(response.getHeaders().getLocation().toString()
+                .contains("connection=error"));
+
         verifyNoInteractions(tokenExchangeService, connectionService);
     }
 
     @Test
-    void shouldReturnBadGatewayWhenTokenExchangeFails() {
+    void shouldRedirectWhenTokenExchangeFails() {
+
         when(stateService.consumeStateAndGetMerchantId("valid-state"))
                 .thenReturn(Optional.of(10L));
 
         when(tokenExchangeService.exchangeAuthorizationCode("test-code"))
-                .thenThrow(new IllegalStateException("Token exchange failed"));
+                .thenThrow(
+                        new IllegalStateException("Token exchange failed")
+                );
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
-                () -> controller.handleCallback(
-                        "test-code", "valid-state", null
-                )
+        ResponseEntity<Void> response = controller.handleCallback(
+                "test-code",
+                "valid-state",
+                null
         );
 
-        assertEquals(HttpStatus.BAD_GATEWAY, exception.getStatusCode());
-        assertFalse(exception.getReason().contains("test-code"));
+        assertEquals(HttpStatus.SEE_OTHER, response.getStatusCode());
+
+        assertTrue(response.getHeaders().getLocation().toString()
+                .contains("connection=error"));
+
         verifyNoInteractions(connectionService);
     }
 }

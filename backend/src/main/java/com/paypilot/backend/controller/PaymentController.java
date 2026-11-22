@@ -11,6 +11,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.paypilot.backend.domain.payment.PaymentStatus;
+import com.paypilot.backend.domain.payment.dto.PaymentPageResponse;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.time.Instant;
 
 @RestController
 @RequestMapping("/api/v1/payments")
@@ -50,6 +56,31 @@ public class PaymentController {
 
         return paymentSyncOrchestrationService.syncPayments(
                 user.merchantId()
+        );
+    }
+
+    @GetMapping
+    public PaymentPageResponse getPayments(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) PaymentStatus status,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            Instant from,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            Instant to
+    ) {
+        AuthenticatedUser user =
+                authenticatedUserContext.getCurrentUser();
+
+        return paymentService.getPayments(
+                user.merchantId(),
+                page,
+                size,
+                status,
+                from,
+                to
         );
     }
 }

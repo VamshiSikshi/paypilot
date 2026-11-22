@@ -32,8 +32,9 @@ class RazorpayOAuthServiceImplTest {
                 "https://app.example.com/api/v1/razorpay/callback",
                 "read_write",
                 "https://auth.razorpay.com/authorize",
-            "https://auth.razorpay.com/token",
-            "test"
+                "https://auth.razorpay.com/token",
+                "test",
+                "http://localhost:5173"
         );
 
         service = new RazorpayOAuthServiceImpl(properties, stateService);
@@ -84,8 +85,9 @@ class RazorpayOAuthServiceImplTest {
                 "https://app.example.com/api/v1/razorpay/callback",
                 "read_write",
                 "https://auth.razorpay.com/authorize",
-            "https://auth.razorpay.com/token",
-            "test"
+                "https://auth.razorpay.com/token",
+                "test",
+                "http://localhost:5173"
         );
 
         service = new RazorpayOAuthServiceImpl(properties, stateService);
@@ -106,8 +108,9 @@ class RazorpayOAuthServiceImplTest {
                 "http://app.example.com/api/v1/razorpay/callback",
                 "read_write",
                 "https://auth.razorpay.com/authorize",
-            "https://auth.razorpay.com/token",
-            "test"
+                "https://auth.razorpay.com/token",
+                "test",
+                "http://localhost:5173"
         );
 
         service = new RazorpayOAuthServiceImpl(properties, stateService);
@@ -128,8 +131,9 @@ class RazorpayOAuthServiceImplTest {
                 "https://app.example.com/api/v1/razorpay/callback",
                 "read_write",
                 "http://auth.razorpay.com/authorize",
-            "https://auth.razorpay.com/token",
-            "test"
+                "https://auth.razorpay.com/token",
+                "test",
+                "http://localhost:5173"
         );
 
         service = new RazorpayOAuthServiceImpl(properties, stateService);

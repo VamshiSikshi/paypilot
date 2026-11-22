@@ -47,7 +47,7 @@ export function AuthProvider({ children }) {
     tokenStorage.set(response.accessToken)
     setUser(response.user)
 
-    return response.user
+    return response
   }
 
   async function login(credentials) {

@@ -302,4 +302,135 @@ class PaymentSyncOrchestrationServiceTest {
         verifyNoInteractions(connectionService);
         verifyNoInteractions(paymentClient);
     }
+
+    @Test
+    void syncPayments_shouldFailWhenConnectionIsDisconnected() {
+        mockJobCreation();
+
+        when(connectionService.getConnection(MERCHANT_ID))
+                .thenReturn(connection);
+
+        when(connection.getStatus())
+                .thenReturn(RazorpayConnectionStatus.DISCONNECTED);
+
+        PaymentSyncResponse response =
+                orchestrationService.syncPayments(MERCHANT_ID);
+
+        assertEquals(SyncJobStatus.FAILED, response.status());
+
+        verify(syncJobLifecycleService).markFailed(
+                eq(JOB_ID),
+                eq(0),
+                eq(0),
+                eq(0),
+                anyString(),
+                any(Instant.class)
+        );
+
+        verifyNoInteractions(tokenStorageService);
+        verifyNoInteractions(paymentClient);
+    }
+
+    @Test
+    void syncPayments_shouldFailWhenAccessTokenReferenceIsMissing() {
+        mockJobCreation();
+
+        when(connectionService.getConnection(MERCHANT_ID))
+                .thenReturn(connection);
+
+        when(connection.getStatus())
+                .thenReturn(RazorpayConnectionStatus.CONNECTED);
+
+        when(connection.getTokenExpiresAt())
+                .thenReturn(Instant.now().plusSeconds(3600));
+
+        when(connection.getAccessTokenReference())
+                .thenReturn(null);
+
+        PaymentSyncResponse response =
+                orchestrationService.syncPayments(MERCHANT_ID);
+
+        assertEquals(SyncJobStatus.FAILED, response.status());
+
+        verify(syncJobLifecycleService).markFailed(
+                eq(JOB_ID),
+                eq(0),
+                eq(0),
+                eq(0),
+                anyString(),
+                any(Instant.class)
+        );
+
+        verifyNoInteractions(tokenStorageService);
+        verifyNoInteractions(paymentClient);
+    }
+
+    @Test
+    void syncPayments_shouldPreserveCheckpointWhenLaterPageFails() {
+        Instant previousCheckpoint =
+                Instant.parse("2026-11-10T10:00:00Z");
+
+        mockJobCreation();
+        mockValidConnection(previousCheckpoint);
+
+        List<com.paypilot.backend.domain.razorpay.dto.RazorpayPaymentItem>
+                fullPage = new ArrayList<>(
+                Collections.nCopies(100, null)
+        );
+
+        when(paymentClient.fetchPayments(
+                eq(ACCESS_TOKEN),
+                any(Instant.class),
+                any(Instant.class),
+                eq(100),
+                eq(0)
+        )).thenReturn(collection(fullPage));
+
+        when(paymentClient.fetchPayments(
+                eq(ACCESS_TOKEN),
+                any(Instant.class),
+                any(Instant.class),
+                eq(100),
+                eq(100)
+        )).thenThrow(new RuntimeException("Second page failed"));
+
+        when(persistenceService.persistPage(
+                eq(MERCHANT_ID),
+                anyList(),
+                any(Instant.class)
+        )).thenReturn(
+                new PaymentSyncPersistenceService.PageResult(0, 0)
+        );
+
+        PaymentSyncResponse response =
+                orchestrationService.syncPayments(MERCHANT_ID);
+
+        assertEquals(SyncJobStatus.FAILED, response.status());
+        assertEquals(100, response.fetched());
+        assertEquals(previousCheckpoint, response.lastSyncedAt());
+
+        verify(persistenceService, times(1)).persistPage(
+                eq(MERCHANT_ID),
+                anyList(),
+                any(Instant.class)
+        );
+
+        verify(syncJobLifecycleService).markFailed(
+                eq(JOB_ID),
+                eq(100),
+                eq(0),
+                eq(0),
+                anyString(),
+                any(Instant.class)
+        );
+
+        verify(syncJobLifecycleService, never()).completePaymentSync(
+                anyLong(),
+                anyLong(),
+                anyInt(),
+                anyInt(),
+                anyInt(),
+                any(Instant.class)
+        );
+    }
 }

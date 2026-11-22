@@ -33,7 +33,8 @@ class RazorpayOAuthTokenExchangeServiceImplTest {
                 "payments:read",
                 "https://auth.razorpay.com/authorize",
                 TOKEN_URI,
-                "test"
+                "test",
+                "http://localhost:5173"
         );
 
         service = new RazorpayOAuthTokenExchangeServiceImpl(
@@ -101,7 +102,8 @@ class RazorpayOAuthTokenExchangeServiceImplTest {
                         "payments:read",
                         "https://auth.razorpay.com/authorize",
                         "http://auth.razorpay.com/token",
-                        "test"
+                        "test",
+                        "http://localhost:5173"
                 );
 
         RazorpayOAuthTokenExchangeServiceImpl insecureService =
