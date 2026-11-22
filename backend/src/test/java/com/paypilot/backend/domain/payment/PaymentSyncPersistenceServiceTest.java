@@ -180,6 +180,10 @@ class PaymentSyncPersistenceServiceTest {
 
         assertThat(saved.getMerchant().getId())
                 .isEqualTo(merchant.getId());
+
+        assertThat(saved.getAmount()).isEqualTo(150000L);
+        assertThat(saved.getStatus()).isEqualTo(PaymentStatus.CREATED);
+        assertThat(saved.getLastSyncedAt()).isEqualTo(syncedAt);
     }
 
     @Test
