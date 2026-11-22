@@ -80,6 +80,7 @@ class PaymentSyncOrchestrationServiceTest {
                 .thenReturn(lastSyncedAt);
 
         when(tokenStorageService.retrieveAccessToken(
+                MERCHANT_ID,
                 "razorpay-oauth-token:1"
         )).thenReturn(ACCESS_TOKEN);
     }

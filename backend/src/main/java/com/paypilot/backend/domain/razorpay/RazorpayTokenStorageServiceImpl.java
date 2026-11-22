@@ -77,8 +77,10 @@ public class RazorpayTokenStorageServiceImpl
 
     @Override
     @Transactional(readOnly = true)
-    public String retrieveAccessToken(String tokenReference) {
-        RazorpayOAuthToken tokenRecord = findByReference(tokenReference);
+    public String retrieveAccessToken(Long merchantId, String tokenReference) {
+        RazorpayOAuthToken tokenRecord =
+                findByReference(merchantId, tokenReference);
+
         return encryptionService.decrypt(
                 tokenRecord.getAccessTokenCiphertext(),
                 tokenRecord.getEncryptionKeyVersion()
@@ -87,8 +89,9 @@ public class RazorpayTokenStorageServiceImpl
 
     @Override
     @Transactional(readOnly = true)
-    public String retrieveRefreshToken(String tokenReference) {
-        RazorpayOAuthToken tokenRecord = findByReference(tokenReference);
+    public String retrieveRefreshToken(Long merchantId, String tokenReference) {
+        RazorpayOAuthToken tokenRecord =
+                findByReference(merchantId, tokenReference);
 
         if (!StringUtils.hasText(tokenRecord.getRefreshTokenCiphertext())) {
             throw new IllegalStateException(
@@ -102,7 +105,14 @@ public class RazorpayTokenStorageServiceImpl
         );
     }
 
-    private RazorpayOAuthToken findByReference(String tokenReference) {
+    private RazorpayOAuthToken findByReference(
+            Long merchantId,
+            String tokenReference
+    ) {
+        if (merchantId == null || merchantId <= 0) {
+            throw new IllegalArgumentException("Valid merchant ID is required");
+        }
+
         if (!StringUtils.hasText(tokenReference)
                 || !tokenReference.startsWith(REFERENCE_PREFIX)) {
             throw new IllegalArgumentException("Invalid token reference");
@@ -121,8 +131,11 @@ public class RazorpayTokenStorageServiceImpl
             throw new IllegalArgumentException("Invalid token reference");
         }
 
-        return tokenRepository.findById(tokenId)
+        return tokenRepository.findByIdAndMerchantId(tokenId, merchantId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Token record not found"));
+                        new IllegalArgumentException(
+                                "Token reference is not valid for this merchant"
+                        )
+                );
     }
 }

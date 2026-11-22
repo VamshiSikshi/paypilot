@@ -78,6 +78,7 @@ public class PaymentSyncOrchestrationService {
             validateConnection(connection);
 
             String accessToken = tokenStorageService.retrieveAccessToken(
+                    merchantId,
                     connection.getAccessTokenReference()
             );
 

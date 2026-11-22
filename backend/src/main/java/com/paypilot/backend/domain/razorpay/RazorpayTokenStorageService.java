@@ -8,7 +8,7 @@ public interface RazorpayTokenStorageService {
             String refreshToken
     );
 
-    String retrieveAccessToken(String tokenReference);
+    String retrieveAccessToken(Long merchantId, String tokenReference);
 
-    String retrieveRefreshToken(String tokenReference);
+    String retrieveRefreshToken(Long merchantId, String tokenReference);
 }

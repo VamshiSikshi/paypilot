@@ -8,4 +8,9 @@ public interface RazorpayOAuthTokenRepository
         extends JpaRepository<RazorpayOAuthToken, Long> {
 
     Optional<RazorpayOAuthToken> findByMerchantId(Long merchantId);
+
+    Optional<RazorpayOAuthToken> findByIdAndMerchantId(
+            Long id,
+            Long merchantId
+    );
 }

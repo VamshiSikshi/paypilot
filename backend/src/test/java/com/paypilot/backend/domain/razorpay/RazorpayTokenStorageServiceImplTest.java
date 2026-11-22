@@ -134,7 +134,7 @@ class RazorpayTokenStorageServiceImplTest {
 
     @Test
     void shouldDecryptAccessTokenOnRetrieval() {
-        when(tokenRepository.findById(42L))
+        when(tokenRepository.findByIdAndMerchantId(42L, 10L))
                 .thenReturn(Optional.of(savedToken));
         when(savedToken.getAccessTokenCiphertext())
                 .thenReturn("encrypted-access");
@@ -144,13 +144,13 @@ class RazorpayTokenStorageServiceImplTest {
 
         assertEquals(
                 "access-secret",
-                service.retrieveAccessToken("razorpay-oauth-token:42")
+                service.retrieveAccessToken(10L, "razorpay-oauth-token:42")
         );
     }
 
     @Test
     void shouldDecryptRefreshTokenOnRetrieval() {
-        when(tokenRepository.findById(42L))
+        when(tokenRepository.findByIdAndMerchantId(42L, 10L))
                 .thenReturn(Optional.of(savedToken));
         when(savedToken.getRefreshTokenCiphertext())
                 .thenReturn("encrypted-refresh");
@@ -160,7 +160,7 @@ class RazorpayTokenStorageServiceImplTest {
 
         assertEquals(
                 "refresh-secret",
-                service.retrieveRefreshToken("razorpay-oauth-token:42")
+                service.retrieveRefreshToken(10L, "razorpay-oauth-token:42")
         );
     }
 
@@ -190,9 +190,25 @@ class RazorpayTokenStorageServiceImplTest {
     void shouldRejectInvalidTokenReference() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> service.retrieveAccessToken("invalid-reference")
+                () -> service.retrieveAccessToken(10L, "invalid-reference")
         );
 
         verifyNoInteractions(tokenRepository, encryptionService);
+    }
+
+    @Test
+    void shouldRejectTokenReferenceOwnedByAnotherMerchant() {
+        when(tokenRepository.findByIdAndMerchantId(42L, 10L))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.retrieveAccessToken(
+                        10L,
+                        "razorpay-oauth-token:42"
+                )
+        );
+
+        verifyNoInteractions(encryptionService);
     }
 }

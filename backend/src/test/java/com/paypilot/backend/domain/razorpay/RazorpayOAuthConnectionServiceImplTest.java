@@ -108,12 +108,14 @@ class RazorpayOAuthConnectionServiceImplTest {
         assertEquals(
                 "original-access-token",
                 tokenStorageService.retrieveAccessToken(
+                        merchantId,
                         "razorpay-oauth-token:" + tokenAfterFailure.getId()
                 )
         );
         assertEquals(
                 "original-refresh-token",
                 tokenStorageService.retrieveRefreshToken(
+                        merchantId,
                         "razorpay-oauth-token:" + tokenAfterFailure.getId()
                 )
         );
