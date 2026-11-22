@@ -1,17 +1,20 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
 
 import AppLayout from '../components/layout/AppLayout'
-import LoginPage from '../features/auth/LoginPage'
 import ProtectedRoute from '../features/auth/ProtectedRoute'
-import RegisterPage from '../features/auth/RegisterPage'
 
-import PaymentsPage from '../features/payments/PaymentsPage'
-import PaymentDetailsPage from '../features/payments/PaymentDetailsPage'
+// Lazy-loaded pages
+const LoginPage = lazy(() => import('../features/auth/LoginPage'))
+const RegisterPage = lazy(() => import('../features/auth/RegisterPage'))
 
-import IntegrationsPage from '../features/integrations/IntegrationsPage'
-import SyncHistoryPage from '../features/synchronization/SyncHistoryPage'
-import SettingsPage from '../features/settings/SettingsPage'
-import DashboardPage from '../features/dashboard/DashboardPage'
+const DashboardPage = lazy(() => import('../features/dashboard/DashboardPage'))
+const PaymentsPage = lazy(() => import('../features/payments/PaymentsPage'))
+const PaymentDetailsPage = lazy(() => import('../features/payments/PaymentDetailsPage'))
+
+const IntegrationsPage = lazy(() => import('../features/integrations/IntegrationsPage'))
+const SyncHistoryPage = lazy(() => import('../features/synchronization/SyncHistoryPage'))
+const SettingsPage = lazy(() => import('../features/settings/SettingsPage'))
 
 function PagePlaceholder({ title, description }) {
   return (
@@ -37,49 +40,59 @@ function PagePlaceholder({ title, description }) {
   )
 }
 
+function PageLoadingFallback() {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center">
+      <div className="text-center">
+        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+
+        <p className="mt-3 text-sm text-slate-500">
+          Loading page...
+        </p>
+      </div>
+    </div>
+  )
+}
+
 export default function AppRouter() {
   return (
-    <Routes>
-      {/* Public routes */}
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
+    <Suspense fallback={<PageLoadingFallback />}>
+      <Routes>
+        {/* Public routes */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
 
-      {/* Protected application routes */}
-      <Route element={<ProtectedRoute />}>
-        <Route element={<AppLayout />}>
-          <Route index element={<DashboardPage />} />
+        {/* Protected application routes */}
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppLayout />}>
+            <Route index element={<DashboardPage />} />
 
-          <Route path="payments" element={<PaymentsPage />} />
+            <Route path="payments" element={<PaymentsPage />} />
 
-          <Route
-            path="payments/:paymentId"
-            element={<PaymentDetailsPage />}
-          />
+            <Route
+              path="payments/:paymentId"
+              element={<PaymentDetailsPage />}
+            />
 
-          <Route path="integrations" element={<IntegrationsPage />} />
+            <Route path="integrations" element={<IntegrationsPage />} />
 
-          <Route
-            path="sync-history"
-            element={
-                <SyncHistoryPage/>
-            }
-          />
+            <Route path="sync-history" element={<SyncHistoryPage />} />
 
-          <Route path="settings" element={<SettingsPage />} />
-
+            <Route path="settings" element={<SettingsPage />} />
+          </Route>
         </Route>
-      </Route>
 
-      {/* Fallback */}
-      <Route
-        path="*"
-        element={
-          <PagePlaceholder
-            title="Page not found"
-            description="The requested page does not exist."
-          />
-        }
-      />
-    </Routes>
+        {/* Fallback */}
+        <Route
+          path="*"
+          element={
+            <PagePlaceholder
+              title="Page not found"
+              description="The requested page does not exist."
+            />
+          }
+        />
+      </Routes>
+    </Suspense>
   )
 }
