@@ -18,6 +18,23 @@ function formatDate(value) {
   })
 }
 
+function normalizeScopes(grantedScopes) {
+  if (Array.isArray(grantedScopes)) {
+    return grantedScopes
+      .map((scope) => (typeof scope === 'string' ? scope.trim() : ''))
+      .filter(Boolean)
+  }
+
+  if (typeof grantedScopes === 'string') {
+    return grantedScopes
+      .split(/[\s,]+/)
+      .map((scope) => scope.trim())
+      .filter(Boolean)
+  }
+
+  return []
+}
+
 export default function RazorpayConnectionCard() {
   const authorization = useRazorpayAuthorization()
   const [authorizationError, setAuthorizationError] = useState('')
@@ -88,6 +105,7 @@ export default function RazorpayConnectionCard() {
   }
 
   const isConnected = connection?.status === 'CONNECTED'
+  const scopes = normalizeScopes(connection?.grantedScopes)
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -157,10 +175,10 @@ export default function RazorpayConnectionCard() {
             </p>
 
             <div className="mt-2 flex flex-wrap gap-2">
-              {connection.grantedScopes?.length > 0 ? (
-                connection.grantedScopes.map((scope) => (
+              {scopes.length > 0 ? (
+                scopes.map((scope, index) => (
                   <span
-                    key={scope}
+                    key={`${scope}-${index}`}
                     className="rounded-md bg-slate-100 px-2.5 py-1 text-xs text-slate-700"
                   >
                     {scope}

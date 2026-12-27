@@ -48,3 +48,6 @@ paypilot:
       token-uri: ${RAZORPAY_OAUTH_TOKEN_URI:https://auth.razorpay.com/token}
       mode: ${RAZORPAY_OAUTH_MODE:test}
       frontend-redirect-url: ${PAYPILOT_FRONTEND_REDIRECT_URL:http://localhost:5173}
+
+    sync:
+      mode: ${PAYPILOT_RAZORPAY_SYNC_MODE:fixture}
