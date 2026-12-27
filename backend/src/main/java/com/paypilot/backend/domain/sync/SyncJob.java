@@ -3,7 +3,8 @@ package com.paypilot.backend.domain.sync;
 import com.paypilot.backend.domain.merchant.Merchant;
 import jakarta.persistence.*;
 import java.util.Objects;
-
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import java.time.Instant;
 
 @Entity
@@ -19,7 +20,7 @@ public class SyncJob {
     private Merchant merchant;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "resource_type", nullable = false, length = 50)
+    @Column(name = "resource_type", nullable = false, length = 30)
     private SyncResourceType resourceType;
 
     @Column(name = "started_at")
@@ -43,9 +44,11 @@ public class SyncJob {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private SyncJobStatus status;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "trigger_type", nullable = false, length = 30)
     private SyncTriggerType triggerType;
 

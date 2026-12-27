@@ -30,7 +30,7 @@ paypilot:
 
   security:
     jwt:
-      secret: ${PAYPILOT_JWT_SECRET}
+      secret: ${PAYPILOT_JWT_SECRET:d62IKrjAAwHFvaYbCypIFToxeFkTPpG5xYAEQHLCgQM=}
       expiration: ${PAYPILOT_JWT_EXPIRATION:86400000}
       issuer: ${PAYPILOT_JWT_ISSUER:paypilot}
 

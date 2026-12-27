@@ -9,6 +9,7 @@ import com.paypilot.backend.domain.razorpay.RazorpayTokenStorageService;
 import com.paypilot.backend.domain.razorpay.dto.RazorpayPaymentCollection;
 import com.paypilot.backend.domain.sync.SyncJobLifecycleService;
 import com.paypilot.backend.domain.sync.SyncJobStatus;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
@@ -30,13 +31,15 @@ public class PaymentSyncOrchestrationService {
     private final RazorpayPaymentClient paymentClient;
     private final PaymentSyncPersistenceService persistenceService;
     private final SyncJobLifecycleService syncJobLifecycleService;
+    private final String syncMode;
 
     public PaymentSyncOrchestrationService(
             RazorpayConnectionService connectionService,
             RazorpayTokenStorageService tokenStorageService,
             RazorpayPaymentClient paymentClient,
             PaymentSyncPersistenceService persistenceService,
-            SyncJobLifecycleService syncJobLifecycleService
+            SyncJobLifecycleService syncJobLifecycleService,
+            @Value("${paypilot.razorpay.sync.mode:fixture}") String syncMode
     ) {
         this.connectionService = Objects.requireNonNull(connectionService);
         this.tokenStorageService = Objects.requireNonNull(tokenStorageService);
@@ -44,6 +47,7 @@ public class PaymentSyncOrchestrationService {
         this.persistenceService = Objects.requireNonNull(persistenceService);
         this.syncJobLifecycleService =
                 Objects.requireNonNull(syncJobLifecycleService);
+        this.syncMode = syncMode;
     }
 
     public PaymentSyncResponse syncPayments(Long merchantId) {
@@ -77,7 +81,9 @@ public class PaymentSyncOrchestrationService {
 
             validateConnection(connection);
 
-            String accessToken = tokenStorageService.retrieveAccessToken(
+            String accessToken = isFixtureMode()
+                    ? "fixture-token"
+                    : tokenStorageService.retrieveAccessToken(
                     merchantId,
                     connection.getAccessTokenReference()
             );
@@ -171,7 +177,14 @@ public class PaymentSyncOrchestrationService {
         }
     }
 
+    private boolean isFixtureMode() {
+        return "fixture".equalsIgnoreCase(syncMode);
+    }
+
     private void validateConnection(RazorpayConnection connection) {
+        if (isFixtureMode()) {
+            return;
+        }
 
         if (connection.getStatus() != RazorpayConnectionStatus.CONNECTED) {
             throw new IllegalStateException(

@@ -27,7 +27,7 @@ class RazorpayPaymentClientTest {
             Instant.parse("2026-01-02T00:00:00Z");
 
     private MockRestServiceServer server;
-    private RazorpayPaymentClient client;
+    private LiveRazorpayPaymentFetcher client;
 
     @BeforeEach
     void setUp() {
@@ -35,7 +35,7 @@ class RazorpayPaymentClientTest {
 
         server = MockRestServiceServer.bindTo(builder).build();
 
-        client = new RazorpayPaymentClient(builder);
+        client = new LiveRazorpayPaymentFetcher(builder);
     }
 
     @Test

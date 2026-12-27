@@ -59,7 +59,8 @@ class PaymentSyncOrchestrationServiceTest {
                 tokenStorageService,
                 paymentClient,
                 persistenceService,
-                syncJobLifecycleService
+                syncJobLifecycleService,
+                "live"
         );
     }
 
@@ -433,5 +434,53 @@ class PaymentSyncOrchestrationServiceTest {
                 anyInt(),
                 any(Instant.class)
         );
+    }
+
+    @Test
+    void syncPayments_shouldBypassTokenChecksInFixtureMode() {
+        PaymentSyncOrchestrationService fixtureService =
+                new PaymentSyncOrchestrationService(
+                        connectionService,
+                        tokenStorageService,
+                        paymentClient,
+                        persistenceService,
+                        syncJobLifecycleService,
+                        "fixture"
+                );
+
+        mockJobCreation();
+
+        when(connectionService.getConnection(MERCHANT_ID))
+                .thenReturn(connection);
+        when(connection.getLastSyncedAt())
+                .thenReturn(null);
+        when(paymentClient.fetchPayments(
+                eq("fixture-token"),
+                any(Instant.class),
+                any(Instant.class),
+                eq(100),
+                eq(0)
+        )).thenReturn(collection(List.of()));
+        when(persistenceService.persistPage(
+                eq(MERCHANT_ID),
+                anyList(),
+                any(Instant.class)
+        )).thenReturn(
+                new PaymentSyncPersistenceService.PageResult(0, 0)
+        );
+        when(syncJobLifecycleService.completePaymentSync(
+                eq(JOB_ID),
+                eq(MERCHANT_ID),
+                eq(0),
+                eq(0),
+                eq(0),
+                any(Instant.class)
+        )).thenReturn(connection);
+
+        PaymentSyncResponse response =
+                fixtureService.syncPayments(MERCHANT_ID);
+
+        assertEquals(SyncJobStatus.COMPLETED, response.status());
+        verifyNoInteractions(tokenStorageService);
     }
 }
