@@ -21,8 +21,19 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status
+
+    if (status === 401) {
       tokenStorage.clear()
+    } else if (status === 429) {
+      const retryAfterHeader = error.response?.headers?.['retry-after']
+      const retryAfterSeconds = retryAfterHeader ? Number(retryAfterHeader) : null
+      error.retryAfterSeconds = Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : null
+      error.userMessage =
+        error.response?.data?.message ||
+        (error.retryAfterSeconds
+          ? `Too many requests. Please wait ${error.retryAfterSeconds}s and try again.`
+          : 'Too many requests. Please wait a moment and try again.')
     }
 
     return Promise.reject(error)
