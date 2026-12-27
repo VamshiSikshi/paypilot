@@ -6,7 +6,7 @@ import jakarta.persistence.*;
 import java.time.Instant;
 
 @Entity
-@Table(name = "webhooks")
+@Table(name = "webhook_events")
 public class Webhook {
 
     @Id
@@ -17,7 +17,7 @@ public class Webhook {
     @JoinColumn(name = "merchant_id", nullable = false)
     private Merchant merchant;
 
-    @Column(name = "event_id", nullable = false, unique = true, length = 100)
+    @Column(name = "event_id", nullable = false, unique = true, length = 150)
     private String eventId;
 
     @Column(name = "event_type", nullable = false, length = 100)
@@ -26,7 +26,7 @@ public class Webhook {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String payload;
 
-    @Column(nullable = false, length = 255)
+    @Column(length = 255)
     private String signature;
 
     @Enumerated(EnumType.STRING)
@@ -45,7 +45,7 @@ public class Webhook {
     @Column(name = "last_attempt_at")
     private Instant lastAttemptAt;
 
-    @Column(name = "error_message", length = 1000)
+    @Column(name = "error_message", columnDefinition = "TEXT")
     private String errorMessage;
 
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -78,59 +78,65 @@ public class Webhook {
         this.updatedAt = now;
     }
 
-    public Long getId() {
-        return id;
+    @PrePersist
+    void onCreate() {
+        Instant now = Instant.now();
+        if (this.receivedAt == null) {
+            this.receivedAt = now;
+        }
+        if (this.createdAt == null) {
+            this.createdAt = now;
+        }
+        if (this.attemptCount == null) {
+            this.attemptCount = 0;
+        }
+        if (this.status == null) {
+            this.status = WebhookStatus.RECEIVED;
+        }
+        this.updatedAt = now;
     }
 
-    public Merchant getMerchant() {
-        return merchant;
+    @PreUpdate
+    void onUpdate() {
+        this.updatedAt = Instant.now();
     }
 
-    public String getEventId() {
-        return eventId;
+    public void markProcessing() {
+        Instant now = Instant.now();
+        this.status = WebhookStatus.PROCESSING;
+        this.attemptCount = (this.attemptCount == null ? 0 : this.attemptCount) + 1;
+        this.lastAttemptAt = now;
+        this.updatedAt = now;
     }
 
-    public String getEventType() {
-        return eventType;
+    public void markProcessed() {
+        Instant now = Instant.now();
+        this.status = WebhookStatus.PROCESSED;
+        this.processedAt = now;
+        this.errorMessage = null;
+        this.updatedAt = now;
     }
 
-    public String getPayload() {
-        return payload;
+    public void markFailed(String errorMessage) {
+        Instant now = Instant.now();
+        this.status = WebhookStatus.FAILED;
+        this.errorMessage = errorMessage;
+        this.updatedAt = now;
     }
 
-    public String getSignature() {
-        return signature;
-    }
-
-    public WebhookStatus getStatus() {
-        return status;
-    }
-
-    public Integer getAttemptCount() {
-        return attemptCount;
-    }
-
-    public Instant getReceivedAt() {
-        return receivedAt;
-    }
-
-    public Instant getProcessedAt() {
-        return processedAt;
-    }
-
-    public Instant getLastAttemptAt() {
-        return lastAttemptAt;
-    }
-
-    public String getErrorMessage() {
-        return errorMessage;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public Instant getUpdatedAt() {
-        return updatedAt;
-    }
+    // getters unchanged...
+    public Long getId() { return id; }
+    public Merchant getMerchant() { return merchant; }
+    public String getEventId() { return eventId; }
+    public String getEventType() { return eventType; }
+    public String getPayload() { return payload; }
+    public String getSignature() { return signature; }
+    public WebhookStatus getStatus() { return status; }
+    public Integer getAttemptCount() { return attemptCount; }
+    public Instant getReceivedAt() { return receivedAt; }
+    public Instant getProcessedAt() { return processedAt; }
+    public Instant getLastAttemptAt() { return lastAttemptAt; }
+    public String getErrorMessage() { return errorMessage; }
+    public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
 }
