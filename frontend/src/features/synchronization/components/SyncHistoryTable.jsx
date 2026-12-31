@@ -46,6 +46,9 @@ export default function SyncHistoryTable({ jobs = [], isLoading, onRefresh, isRe
         <p className="mt-1 text-sm text-slate-500">
           Your synchronization activities will appear here.
         </p>
+        <button type="button" onClick={onRefresh} disabled={isRefreshing} className="mt-4 text-sm font-medium text-blue-600 disabled:opacity-50">
+          {isRefreshing ? 'Refreshing...' : 'Refresh history'}
+        </button>
       </div>
     )
   }
@@ -86,6 +89,7 @@ export default function SyncHistoryTable({ jobs = [], isLoading, onRefresh, isRe
               <th className="px-5 py-3 text-right font-medium">Processed</th>
               <th className="px-5 py-3 text-right font-medium">Created</th>
               <th className="px-5 py-3 text-right font-medium">Updated</th>
+              <th className="px-5 py-3 font-medium">Details</th>
             </tr>
           </thead>
 
@@ -129,6 +133,9 @@ export default function SyncHistoryTable({ jobs = [], isLoading, onRefresh, isRe
 
                 <td className="px-5 py-4 text-right tabular-nums text-slate-600 dark:text-slate-300">
                   {job.recordsUpdated ?? 0}
+                </td>
+                <td className="max-w-xs px-5 py-4 text-red-700">
+                  {job.status === 'FAILED' ? job.errorMessage || 'Synchronization failed' : ''}
                 </td>
               </tr>
             ))}
