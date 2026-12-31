@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PlugZap } from 'lucide-react'
 import { useRazorpayConnection } from '../hooks/useRazorpayConnection'
 import { useRazorpayAuthorization } from '../hooks/useRazorpayAuthorization'
+import { normalizeScopes } from './normalizeScopes'
 
 function formatDate(value) {
   if (!value) return 'Not available'
@@ -18,26 +19,15 @@ function formatDate(value) {
   })
 }
 
-function normalizeScopes(grantedScopes) {
-  if (Array.isArray(grantedScopes)) {
-    return grantedScopes
-      .map((scope) => (typeof scope === 'string' ? scope.trim() : ''))
-      .filter(Boolean)
-  }
-
-  if (typeof grantedScopes === 'string') {
-    return grantedScopes
-      .split(/[\s,]+/)
-      .map((scope) => scope.trim())
-      .filter(Boolean)
-  }
-
-  return []
-}
-
 export default function RazorpayConnectionCard() {
   const authorization = useRazorpayAuthorization()
   const [authorizationError, setAuthorizationError] = useState('')
+  const [currentTime, setCurrentTime] = useState(() => Date.now())
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setCurrentTime(Date.now()), 60_000)
+    return () => window.clearInterval(interval)
+  }, [])
 
   const {
     data: connection,
@@ -104,7 +94,11 @@ export default function RazorpayConnectionCard() {
     )
   }
 
-  const isConnected = connection?.status === 'CONNECTED'
+  const tokenExpired = connection?.tokenExpiresAt &&
+    new Date(connection.tokenExpiresAt).getTime() <= currentTime
+  const connectionStatus = tokenExpired ? 'EXPIRED' : connection?.status
+  const isConnected = connectionStatus === 'CONNECTED'
+  const needsAuthorization = connection && !isConnected
   const scopes = normalizeScopes(connection?.grantedScopes)
 
   return (
@@ -127,12 +121,34 @@ export default function RazorpayConnectionCard() {
               : 'bg-amber-50 text-amber-700'
           }`}
         >
-          {connection?.status ?? 'DISCONNECTED'}
+          {connectionStatus ?? 'DISCONNECTED'}
         </span>
       </div>
 
       {connection ? (
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
+          {needsAuthorization && (
+            <div className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-4">
+              <p className="text-sm text-amber-800">
+                {tokenExpired
+                  ? 'Your Razorpay token has expired. Reconnect to resume syncing.'
+                  : 'Reconnect Razorpay to resume syncing.'}
+              </p>
+              {authorizationError && (
+                <p role="alert" className="mt-2 text-sm text-red-600">
+                  {authorizationError}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={handleConnect}
+                disabled={authorization.isPending}
+                className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                {authorization.isPending ? 'Connecting...' : 'Reconnect Razorpay'}
+              </button>
+            </div>
+          )}
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
               Razorpay account ID

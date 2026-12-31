@@ -1,6 +1,12 @@
 package com.paypilot.backend.controller;
 
 import com.paypilot.backend.dto.ai.AiHealthResponse;
+import com.paypilot.backend.dto.ai.AnalyticsSummaryRequest;
+import com.paypilot.backend.dto.ai.AnalyticsSummaryResponse;
+import com.paypilot.backend.security.AuthenticatedUser;
+import com.paypilot.backend.security.AuthenticatedUserContext;
+import com.paypilot.backend.domain.user.UserRole;
+import java.math.BigDecimal;
 import com.paypilot.backend.exception.AiServiceUnavailableException;
 import com.paypilot.backend.service.AiIntegrationService;
 import org.junit.jupiter.api.Test;
@@ -25,6 +31,9 @@ class AiControllerTest {
 
     @MockitoBean
     private AiIntegrationService aiIntegrationService;
+
+    @MockitoBean
+    private AuthenticatedUserContext authenticatedUserContext;
 
     @MockitoBean
     private JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -59,5 +68,22 @@ class AiControllerTest {
                 .andExpect(jsonPath("$.error").value("AI_SERVICE_UNAVAILABLE"))
                 .andExpect(jsonPath("$.message")
                         .value("AI service is currently unavailable"));
+    }
+
+    @Test
+    void shouldReturnMerchantScopedAnalyticsSummary() throws Exception {
+        given(authenticatedUserContext.getCurrentUser())
+                .willReturn(new AuthenticatedUser(5L, 10L, UserRole.OWNER));
+        given(aiIntegrationService.getAnalyticsSummary(10L))
+                .willReturn(new AnalyticsSummaryResponse(
+                        "10 payments were synchronized.", "AI_SERVICE",
+                        new AnalyticsSummaryRequest(10, 7, 2,
+                                new BigDecimal("15000.00"), 3, 1)));
+
+        mockMvc.perform(get("/api/v1/ai/analytics/summary"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary").value("10 payments were synchronized."))
+                .andExpect(jsonPath("$.source").value("AI_SERVICE"))
+                .andExpect(jsonPath("$.metrics.completedSyncs").value(3));
     }
 }

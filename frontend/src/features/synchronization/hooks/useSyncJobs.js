@@ -7,5 +7,9 @@ export function useSyncJobs() {
     queryFn: syncService.getSyncJobs,
     staleTime: 30 * 1000,
     retry: 1,
+    refetchInterval: (query) =>
+      query.state.data?.some((job) =>
+        job.status === 'PENDING' || job.status === 'RUNNING'
+      ) ? 3000 : 10000,
   })
 }

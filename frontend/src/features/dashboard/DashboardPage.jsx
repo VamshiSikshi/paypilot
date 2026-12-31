@@ -1,6 +1,8 @@
 import { RefreshCw, LayoutDashboard } from 'lucide-react'
 
 import { useDashboardOverview } from './useDashboardOverview'
+import { useQuery } from '@tanstack/react-query'
+import { dashboardService } from './dashboardService'
 import DashboardMetricCards from './DashboardMetricCards'
 import PaymentStatusChart from './PaymentStatusChart'
 import RecentTransactions from './RecentTransactions'
@@ -14,6 +16,14 @@ export default function DashboardPage() {
     refetch,
     isFetching,
   } = useDashboardOverview()
+
+  const aiSummary = useQuery({
+    queryKey: ['dashboard', 'analyticsSummary'],
+    queryFn: dashboardService.getAnalyticsSummary,
+    staleTime: 30 * 1000,
+    retry: (failureCount, queryError) =>
+      queryError?.response?.status !== 429 && failureCount < 1,
+  })
 
   const summary = data?.paymentSummary
   const statusBreakdown = data?.statusBreakdown ?? []
@@ -43,7 +53,7 @@ export default function DashboardPage() {
         </div>
 
         <button
-          onClick={() => refetch()}
+          onClick={() => { refetch(); aiSummary.refetch() }}
           disabled={isFetching}
           className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
@@ -86,6 +96,23 @@ export default function DashboardPage() {
             summary={summary}
             isLoading={isLoading}
           />
+
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm" aria-label="Payment analytics summary">
+            <h2 className="text-base font-semibold text-slate-900">Payment analytics summary</h2>
+            {aiSummary.isLoading ? (
+              <p className="mt-2 text-sm text-slate-500">Loading summary…</p>
+            ) : aiSummary.isError ? (
+              <div className="mt-2 text-sm text-red-700">
+                <p>{aiSummary.error?.userMessage || aiSummary.error?.response?.data?.message || 'Unable to load summary.'}</p>
+                <button className="mt-2 font-semibold underline" onClick={() => aiSummary.refetch()} disabled={aiSummary.isFetching}>Try again</button>
+              </div>
+            ) : (
+              <p className="mt-2 text-sm text-slate-700">{aiSummary.data?.summary}</p>
+            )}
+            {aiSummary.data?.source === 'FALLBACK' && (
+              <p className="mt-2 text-xs text-slate-500">Summary generated from available payment and sync totals.</p>
+            )}
+          </section>
 
           {/* Payment Analytics */}
           <section className="grid grid-cols-1 gap-5 xl:grid-cols-5">

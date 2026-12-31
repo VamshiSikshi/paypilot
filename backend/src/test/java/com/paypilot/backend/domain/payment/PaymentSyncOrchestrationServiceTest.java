@@ -437,6 +437,41 @@ class PaymentSyncOrchestrationServiceTest {
     }
 
     @Test
+    void syncPayments_shouldRetryFailedRunWithoutAdvancingCheckpoint() {
+        Instant previousCheckpoint = Instant.parse("2026-11-10T10:00:00Z");
+        when(syncJobLifecycleService.createPaymentSyncJob(MERCHANT_ID))
+                .thenReturn(JOB_ID, JOB_ID + 1);
+        mockValidConnection(previousCheckpoint);
+        when(paymentClient.fetchPayments(
+                eq(ACCESS_TOKEN), any(Instant.class), any(Instant.class),
+                eq(100), eq(0)
+        )).thenThrow(new IllegalStateException("Temporary upstream failure"))
+                .thenReturn(collection(List.of()));
+        when(persistenceService.persistPage(
+                eq(MERCHANT_ID), anyList(), any(Instant.class)
+        )).thenReturn(new PaymentSyncPersistenceService.PageResult(0, 0));
+        when(syncJobLifecycleService.completePaymentSync(
+                eq(JOB_ID + 1), eq(MERCHANT_ID), eq(0), eq(0), eq(0),
+                any(Instant.class)
+        )).thenReturn(connection);
+
+        PaymentSyncResponse failed = orchestrationService.syncPayments(MERCHANT_ID);
+        PaymentSyncResponse retried = orchestrationService.syncPayments(MERCHANT_ID);
+
+        assertEquals(SyncJobStatus.FAILED, failed.status());
+        assertEquals(previousCheckpoint, failed.lastSyncedAt());
+        assertEquals(SyncJobStatus.COMPLETED, retried.status());
+        assertEquals(JOB_ID + 1, retried.syncJobId());
+        verify(syncJobLifecycleService).markFailed(
+                eq(JOB_ID), eq(0), eq(0), eq(0), anyString(), any(Instant.class)
+        );
+        verify(paymentClient, times(2)).fetchPayments(
+                eq(ACCESS_TOKEN), eq(previousCheckpoint.minusSeconds(300)),
+                any(Instant.class), eq(100), eq(0)
+        );
+    }
+
+    @Test
     void syncPayments_shouldBypassTokenChecksInFixtureMode() {
         PaymentSyncOrchestrationService fixtureService =
                 new PaymentSyncOrchestrationService(
