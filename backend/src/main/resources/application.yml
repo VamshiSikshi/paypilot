@@ -34,7 +34,11 @@ paypilot:
       expiration: ${PAYPILOT_JWT_EXPIRATION:86400000}
       issuer: ${PAYPILOT_JWT_ISSUER:paypilot}
 
+  cors:
+    allowed-origins: ${PAYPILOT_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
   razorpay:
+    webhook-secret: ${PAYPILOT_RAZORPAY_WEBHOOK_SECRET:}
     token-encryption:
       key-base64: ${RAZORPAY_TOKEN_ENCRYPTION_KEY_BASE64:}
       key-version: ${RAZORPAY_TOKEN_ENCRYPTION_KEY_VERSION:v1}
@@ -48,3 +52,6 @@ paypilot:
       token-uri: ${RAZORPAY_OAUTH_TOKEN_URI:https://auth.razorpay.com/token}
       mode: ${RAZORPAY_OAUTH_MODE:test}
       frontend-redirect-url: ${PAYPILOT_FRONTEND_REDIRECT_URL:http://localhost:5173}
+
+    sync:
+      mode: ${PAYPILOT_RAZORPAY_SYNC_MODE:fixture}

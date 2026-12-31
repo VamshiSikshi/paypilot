@@ -56,24 +56,30 @@ export default function DashboardPage() {
       </header>
 
       {/* Error */}
-      {isError ? (
-        <section className="rounded-2xl border border-red-200 bg-red-50 p-5">
-          <h2 className="text-sm font-semibold text-red-800">
-            Unable to load dashboard
-          </h2>
+            {isError ? (
+              <section className="rounded-2xl border border-red-200 bg-red-50 p-5">
+                <h2 className="text-sm font-semibold text-red-800">
+                  {error?.response?.status === 429
+                    ? 'Rate limit reached'
+                    : 'Unable to load dashboard'}
+                </h2>
 
-          <p className="mt-1 text-sm text-red-700">
-            {error?.message || 'An unexpected error occurred.'}
-          </p>
+                <p className="mt-1 text-sm text-red-700">
+                  {error?.userMessage ||
+                    error?.response?.data?.message ||
+                    error?.message ||
+                    'An unexpected error occurred.'}
+                </p>
 
-          <button
-            onClick={() => refetch()}
-            className="mt-4 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
-          >
-            Try again
-          </button>
-        </section>
-      ) : (
+                <button
+                  onClick={() => refetch()}
+                  disabled={isFetching}
+                  className="mt-4 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Try again
+                </button>
+              </section>
+            ) : (
         <>
           {/* KPI Cards */}
           <DashboardMetricCards
