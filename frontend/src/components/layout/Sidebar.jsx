@@ -6,7 +6,7 @@ import {
   RefreshCw,
   Settings,
   Wallet,
-  ChevronLeft,
+  Sparkles,
 } from 'lucide-react'
 
 const navigation = [
@@ -14,6 +14,7 @@ const navigation = [
   { label: 'Payments', path: '/payments', icon: CreditCard },
   { label: 'Integrations', path: '/integrations', icon: Plug },
   { label: 'Sync History', path: '/sync-history', icon: RefreshCw },
+  { label: 'AI Insights', path: '/ai-insights', icon: Sparkles },
   { label: 'Settings', path: '/settings', icon: Settings },
 ]
 
@@ -21,14 +22,14 @@ export default function Sidebar() {
   return (
     <aside className="flex min-h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
       <div className="flex h-20 items-center gap-3 border-b border-slate-100 px-6">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-700 text-white">
           <Wallet size={22} />
         </div>
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
             PayPilot
           </h1>
-          <p className="text-xs text-slate-500">Payment Intelligence</p>
+          <p className="text-xs text-slate-500">Merchant operations</p>
         </div>
       </div>
 
@@ -56,16 +57,7 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      <div className="border-t border-slate-100 p-4">
-        <div className="rounded-xl bg-slate-50 p-3">
-          <p className="text-sm font-semibold text-slate-800">
-            PayPilot MVP
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            Merchant workspace
-          </p>
-        </div>
-      </div>
+      <div className="border-t border-slate-100 p-4 text-xs text-slate-500">PayPilot merchant workspace</div>
     </aside>
   )
 }

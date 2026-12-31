@@ -1,5 +1,6 @@
 import { RefreshCw } from 'lucide-react'
 import SyncStatusBadge from './SyncStatusBadge'
+import SkeletonBlock from '../../../components/ui/SkeletonBlock'
 
 function formatDateTime(value) {
   if (!value) return '—'
@@ -30,17 +31,17 @@ function formatDuration(startedAt, completedAt) {
 export default function SyncHistoryTable({ jobs = [], isLoading, onRefresh, isRefreshing }) {
   if (isLoading) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-        <p className="text-sm text-slate-500">Loading synchronization history...</p>
+      <div className="pp-card space-y-4 p-6" aria-label="Loading synchronization history">
+        {Array.from({ length: 5 }).map((_, index) => <SkeletonBlock key={index} className="h-10 w-full" />)}
       </div>
     )
   }
 
   if (jobs.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900">
+      <div className="pp-card p-10 text-center">
         <RefreshCw className="mx-auto mb-3 h-8 w-8 text-slate-400" />
-        <h3 className="font-semibold text-slate-900 dark:text-white">
+        <h3 className="font-semibold text-slate-900">
           No synchronization history
         </h3>
         <p className="mt-1 text-sm text-slate-500">
@@ -54,10 +55,10 @@ export default function SyncHistoryTable({ jobs = [], isLoading, onRefresh, isRe
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+    <div className="pp-card overflow-hidden">
+      <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
         <div>
-          <h2 className="font-semibold text-slate-900 dark:text-white">
+          <h2 className="font-semibold text-slate-900">
             Synchronization activity
           </h2>
           <p className="mt-1 text-sm text-slate-500">
@@ -69,7 +70,7 @@ export default function SyncHistoryTable({ jobs = [], isLoading, onRefresh, isRe
           type="button"
           onClick={onRefresh}
           disabled={isRefreshing}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
           Refresh
@@ -77,8 +78,8 @@ export default function SyncHistoryTable({ jobs = [], isLoading, onRefresh, isRe
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1000px] text-left text-sm">
-          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-800/60">
+        <table className="pp-table w-full min-w-[1000px] text-left text-sm">
+          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-5 py-3 font-medium">Job ID</th>
               <th className="px-5 py-3 font-medium">Resource</th>
@@ -93,21 +94,21 @@ export default function SyncHistoryTable({ jobs = [], isLoading, onRefresh, isRe
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          <tbody className="divide-y divide-slate-100">
             {jobs.map((job) => (
               <tr
                 key={job.id}
-                className="transition hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                className="transition hover:bg-slate-50"
               >
-                <td className="whitespace-nowrap px-5 py-4 font-medium text-slate-900 dark:text-white">
+                <td className="whitespace-nowrap px-5 py-4 font-medium text-slate-900">
                   #{job.id}
                 </td>
 
-                <td className="whitespace-nowrap px-5 py-4 text-slate-600 dark:text-slate-300">
+                <td className="whitespace-nowrap px-5 py-4 text-slate-600">
                   {job.resourceType || '—'}
                 </td>
 
-                <td className="whitespace-nowrap px-5 py-4 text-slate-600 dark:text-slate-300">
+                <td className="whitespace-nowrap px-5 py-4 text-slate-600">
                   {job.triggerType || '—'}
                 </td>
 
@@ -115,23 +116,23 @@ export default function SyncHistoryTable({ jobs = [], isLoading, onRefresh, isRe
                   <SyncStatusBadge status={job.status} />
                 </td>
 
-                <td className="whitespace-nowrap px-5 py-4 text-slate-600 dark:text-slate-300">
+                <td className="whitespace-nowrap px-5 py-4 text-slate-600">
                   {formatDateTime(job.startedAt || job.createdAt)}
                 </td>
 
-                <td className="whitespace-nowrap px-5 py-4 text-slate-600 dark:text-slate-300">
+                <td className="whitespace-nowrap px-5 py-4 text-slate-600">
                   {formatDuration(job.startedAt, job.completedAt)}
                 </td>
 
-                <td className="px-5 py-4 text-right tabular-nums text-slate-600 dark:text-slate-300">
+                <td className="px-5 py-4 text-right tabular-nums text-slate-600">
                   {job.recordsProcessed ?? 0}
                 </td>
 
-                <td className="px-5 py-4 text-right tabular-nums text-slate-600 dark:text-slate-300">
+                <td className="px-5 py-4 text-right tabular-nums text-slate-600">
                   {job.recordsCreated ?? 0}
                 </td>
 
-                <td className="px-5 py-4 text-right tabular-nums text-slate-600 dark:text-slate-300">
+                <td className="px-5 py-4 text-right tabular-nums text-slate-600">
                   {job.recordsUpdated ?? 0}
                 </td>
                 <td className="max-w-xs px-5 py-4 text-red-700">

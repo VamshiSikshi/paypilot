@@ -1,14 +1,22 @@
 @import "tailwindcss";
 
 :root {
+  --pp-canvas: #f4f7fb;
+  --pp-surface: #ffffff;
+  --pp-border: #dce4ee;
+  --pp-ink: #17243a;
+  --pp-muted: #617188;
+  --pp-accent: #2457d6;
+  --pp-radius: 1rem;
+  --pp-shadow: 0 8px 30px -20px rgba(23, 36, 58, 0.3);
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  color: #172033;
-  background: #f8fafc;
+  color: var(--pp-ink);
+  background: var(--pp-canvas);
 }
 
 * {
@@ -31,3 +39,15 @@ textarea {
 button {
   cursor: pointer;
 }
+
+button:disabled { cursor: not-allowed; }
+
+.pp-page { width: 100%; max-width: 1600px; margin-inline: auto; display: flex; flex-direction: column; gap: 1.5rem; }
+.pp-card { border: 1px solid var(--pp-border); border-radius: var(--pp-radius); background: var(--pp-surface); box-shadow: var(--pp-shadow); }
+.pp-skeleton { border-radius: .65rem; background: #e8edf5; animation: pp-pulse 1.5s ease-in-out infinite; }
+.pp-number, main { font-variant-numeric: tabular-nums; }
+.pp-table th { white-space: nowrap; background: #f8fafc; color: var(--pp-muted); font-size: .7rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.pp-table td { border-top: 1px solid #eef2f7; }
+.pp-page h1 { letter-spacing: -.035em; }
+@keyframes pp-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .pp-skeleton { animation: none; } }

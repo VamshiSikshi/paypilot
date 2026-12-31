@@ -8,7 +8,7 @@ export default function AppLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[var(--pp-canvas)]">
       <div className="hidden lg:fixed lg:inset-y-0 lg:flex">
         <Sidebar />
       </div>
@@ -38,7 +38,7 @@ export default function AppLayout() {
         <Topbar onMenuClick={() => setMobileMenuOpen(true)} />
 
         <main className="min-h-[calc(100vh-5rem)] p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto max-w-7xl">
+          <div className="mx-auto max-w-[1600px]">
             <Outlet />
           </div>
         </main>

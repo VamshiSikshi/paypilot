@@ -13,10 +13,12 @@ import {
   Wallet,
   ArrowUpRight,
   ArrowDownUp,
-  CircleDollarSign,
   RotateCcw,
 } from 'lucide-react'
 import { usePayments } from './usePayments'
+import PageHeader from '../../components/ui/PageHeader'
+import ErrorCard from '../../components/ui/ErrorCard'
+import SkeletonBlock from '../../components/ui/SkeletonBlock'
 
 const PAGE_SIZE = 10
 
@@ -98,11 +100,11 @@ function MetricCard({ label, value, description, icon: Icon, tone }) {
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+    <section className="pp-card p-5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm font-medium text-slate-500">{label}</p>
-          <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
+          <p className="pp-number mt-2 text-3xl font-bold tracking-tight text-slate-900">
             {value}
           </p>
           <p className="mt-1.5 text-xs text-slate-400">{description}</p>
@@ -156,12 +158,12 @@ function LoadingState() {
       {Array.from({ length: 5 }).map((_, index) => (
         <div
           key={index}
-          className="flex animate-pulse items-center gap-4 py-3"
+          className="flex items-center gap-4 py-3"
         >
-          <div className="h-9 w-32 rounded-lg bg-slate-100" />
-          <div className="h-4 flex-1 rounded bg-slate-100" />
-          <div className="h-4 w-24 rounded bg-slate-100" />
-          <div className="h-6 w-20 rounded-full bg-slate-100" />
+          <SkeletonBlock className="h-9 w-32" />
+          <SkeletonBlock className="h-4 flex-1" />
+          <SkeletonBlock className="h-4 w-24" />
+          <SkeletonBlock className="h-6 w-20" />
         </div>
       ))}
     </div>
@@ -195,7 +197,7 @@ export default function PaymentsPage() {
     isFetching,
   } = usePayments(filters)
 
-  const payments = data?.content ?? []
+  const payments = useMemo(() => data?.content ?? [], [data?.content])
 
   const filteredPayments = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -227,27 +229,11 @@ export default function PaymentsPage() {
   const lastItem = Math.min((page + 1) * PAGE_SIZE, totalElements)
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6 px-5 py-6 sm:px-7 lg:px-10 2xl:px-12">
+    <div className="pp-page">
 
       {/* Header */}
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-xs">
-            <span className="text-slate-400">Workspace</span>
-            <span className="text-slate-300">/</span>
-            <span className="font-semibold text-blue-600">Payments</span>
-          </div>
-
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Payments
-          </h1>
-
-          <p className="mt-1 text-sm text-slate-500">
-            Monitor and manage your merchant transactions.
-          </p>
-        </div>
-
-        <button
+      <PageHeader title="Payments" description="Monitor and manage your merchant transactions." action={
+        <button type="button"
           onClick={() => refetch()}
           disabled={isFetching}
           className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
@@ -258,13 +244,13 @@ export default function PaymentsPage() {
           />
           Refresh
         </button>
-      </header>
+      } />
 
       {/* Summary */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <MetricCard
           label="Total matching payments"
-          value={isLoading ? '—' : totalElements.toLocaleString('en-IN')}
+          value={isLoading ? <SkeletonBlock className="h-8 w-24" /> : totalElements.toLocaleString('en-IN')}
           description="Transactions matching backend filters"
           icon={CreditCard}
           tone="blue"
@@ -272,7 +258,7 @@ export default function PaymentsPage() {
 
         <MetricCard
           label="Transactions on this page"
-          value={isLoading ? '—' : filteredPayments.length}
+          value={isLoading ? <SkeletonBlock className="h-8 w-20" /> : filteredPayments.length}
           description={`Page ${totalPages === 0 ? 0 : page + 1} of ${totalPages}`}
           icon={Wallet}
           tone="emerald"
@@ -280,7 +266,7 @@ export default function PaymentsPage() {
       </section>
 
       {/* Filters */}
-      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+      <section className="pp-card p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <SlidersHorizontal size={17} className="text-slate-500" />
@@ -375,32 +361,11 @@ export default function PaymentsPage() {
       </section>
 
       {/* Error */}
-      {isError && (
-        <section className="rounded-2xl border border-red-200 bg-red-50 p-5">
-          <h3 className="text-sm font-semibold text-red-800">
-            {error?.response?.status === 429
-              ? 'Rate limit reached'
-              : 'Unable to load payments'}
-          </h3>
-          <p className="mt-1 text-sm text-red-700">
-            {error?.userMessage ||
-              error?.response?.data?.message ||
-              error?.message ||
-              'An unexpected error occurred.'}
-          </p>
-          <button
-            onClick={() => refetch()}
-            disabled={isFetching}
-            className="mt-4 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Try again
-          </button>
-        </section>
-      )}
+      {isError && <ErrorCard title="Unable to load payments" error={error} onRetry={() => refetch()} retrying={isFetching} />}
 
       {/* Transaction history */}
       {!isError && (
-        <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <section className="pp-card overflow-hidden">
 
           <div className="flex flex-col justify-between gap-2 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center">
             <div>
@@ -427,7 +392,7 @@ export default function PaymentsPage() {
             />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-left">
+              <table className="pp-table w-full min-w-[900px] text-left">
                 <thead className="bg-slate-50/80">
                   <tr>
                     {[

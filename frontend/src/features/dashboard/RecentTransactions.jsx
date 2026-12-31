@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, ReceiptText } from 'lucide-react'
+import SkeletonBlock from '../../components/ui/SkeletonBlock'
 
 const STATUS_STYLES = {
   CREATED: 'bg-slate-100 text-slate-700',
@@ -53,12 +54,12 @@ function StatusBadge({ status }) {
 
 function LoadingState() {
   return (
-    <div className="animate-pulse space-y-5 p-5">
+    <div className="space-y-5 p-5">
       {Array.from({ length: 4 }).map((_, index) => (
         <div key={index} className="flex items-center gap-4">
-          <div className="h-9 flex-1 rounded bg-slate-100" />
-          <div className="h-5 w-20 rounded bg-slate-100" />
-          <div className="h-5 w-20 rounded bg-slate-100" />
+          <SkeletonBlock className="h-9 flex-1" />
+          <SkeletonBlock className="h-5 w-20" />
+          <SkeletonBlock className="h-5 w-20" />
         </div>
       ))}
     </div>
@@ -70,7 +71,7 @@ export default function RecentTransactions({
   isLoading,
 }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+    <section className="pp-card overflow-hidden">
       <div className="flex flex-col justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
@@ -115,7 +116,7 @@ export default function RecentTransactions({
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left">
+          <table className="pp-table w-full min-w-[720px] text-left">
             <thead className="bg-slate-50/80">
               <tr>
                 {[

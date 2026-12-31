@@ -4,9 +4,10 @@ import { useSearchParams } from 'react-router-dom'
 
 import RazorpayConnectionCard from './components/RazorpayConnectionCard'
 import { useRazorpayConnection } from './hooks/useRazorpayConnection'
+import PageHeader from '../../components/ui/PageHeader'
 
 export default function IntegrationsPage() {
-  const { refetch, isFetching } = useRazorpayConnection()
+  const { refetch } = useRazorpayConnection()
 
   const [searchParams, setSearchParams] = useSearchParams()
   const [notice, setNotice] = useState(null)
@@ -69,30 +70,8 @@ export default function IntegrationsPage() {
 
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6 px-5 py-6 sm:px-7 lg:px-10 2xl:px-12">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Integrations
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Connect and manage your payment gateway integrations.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => refetch()}
-          disabled={isFetching}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <RefreshCw
-            size={16}
-            className={isFetching ? 'animate-spin' : ''}
-          />
-          Refresh status
-        </button>
-      </div>
+    <div className="pp-page">
+      <PageHeader title="Integrations" description="Connect and manage your payment gateway integrations." />
 
       {notice && (
         <div
@@ -117,7 +96,7 @@ export default function IntegrationsPage() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
+        <div className="pp-card p-5">
           <Zap className="text-blue-600" size={21} />
           <h3 className="mt-3 text-sm font-semibold text-slate-900">
             Payment gateways
@@ -127,7 +106,7 @@ export default function IntegrationsPage() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
+        <div className="pp-card p-5">
           <RefreshCw className="text-blue-600" size={21} />
           <h3 className="mt-3 text-sm font-semibold text-slate-900">
             Payment synchronization
@@ -137,7 +116,7 @@ export default function IntegrationsPage() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
+        <div className="pp-card p-5">
           <ShieldCheck className="text-blue-600" size={21} />
           <h3 className="mt-3 text-sm font-semibold text-slate-900">
             Secure connection

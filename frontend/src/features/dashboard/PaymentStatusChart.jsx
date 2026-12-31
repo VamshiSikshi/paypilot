@@ -4,8 +4,8 @@ import {
   Cell,
   ResponsiveContainer,
   Tooltip,
-  Legend,
 } from 'recharts'
+import SkeletonBlock from '../../components/ui/SkeletonBlock'
 
 const STATUS_CONFIG = {
   CREATED: {
@@ -64,7 +64,7 @@ export default function PaymentStatusChart({
   )
 
   return (
-    <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+    <section className="pp-card p-5">
       <div className="mb-5">
         <h2 className="text-base font-semibold text-slate-900">
           Payment Status Breakdown
@@ -75,8 +75,8 @@ export default function PaymentStatusChart({
       </div>
 
       {isLoading ? (
-        <div className="flex h-[280px] animate-pulse items-center justify-center">
-          <div className="h-48 w-48 rounded-full bg-slate-100" />
+        <div className="flex h-[280px] items-center justify-center">
+          <SkeletonBlock className="h-48 w-48 rounded-full" label="Loading payment status chart" />
         </div>
       ) : totalPayments === 0 ? (
         <div className="flex h-[280px] flex-col items-center justify-center text-center">

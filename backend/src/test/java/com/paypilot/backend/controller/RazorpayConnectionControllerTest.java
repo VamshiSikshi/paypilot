@@ -143,6 +143,26 @@ class RazorpayConnectionControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "OWNER")
+    void shouldReturnBadRequestForOAuthConfigurationError() throws Exception {
+        Long merchantId = 10L;
+        String message = "Razorpay OAuth redirect URI must use HTTPS";
+
+        given(authenticatedUserContext.getCurrentUser())
+                .willReturn(new AuthenticatedUser(
+                        5L, merchantId, UserRole.OWNER
+                ));
+        given(oauthService.createAuthorizationUrl(merchantId))
+                .willThrow(new IllegalStateException(message));
+
+        mockMvc.perform(post(
+                        "/api/v1/razorpay/connection/oauth/authorize"
+                ))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(message));
+    }
+
+    @Test
     @WithMockUser(roles = "VIEWER")
     void shouldRejectAuthorizationForViewer() throws Exception {
         given(authenticatedUserContext.getCurrentUser())

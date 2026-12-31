@@ -1,6 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { UserRound, Building2, ShieldCheck } from 'lucide-react'
 import { authService } from '../auth/authService'
+import PageHeader from '../../components/ui/PageHeader'
+import ErrorCard from '../../components/ui/ErrorCard'
+import SkeletonBlock from '../../components/ui/SkeletonBlock'
 
 function InfoRow({ label, value }) {
   return (
@@ -8,7 +11,7 @@ function InfoRow({ label, value }) {
       <span className="text-sm text-slate-500">
         {label}
       </span>
-      <span className="text-sm font-medium text-slate-900">
+      <span className="pp-number break-all text-sm font-medium text-slate-900">
         {value ?? '—'}
       </span>
     </div>
@@ -17,7 +20,7 @@ function InfoRow({ label, value }) {
 
 function SettingsSection({ icon: Icon, title, description, children }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5">
+    <section className="pp-card p-5">
       <div className="mb-3 flex items-start gap-3">
         <div className="rounded-lg bg-blue-50 p-2">
           <Icon className="h-5 w-5 text-blue-600" />
@@ -43,7 +46,9 @@ export default function SettingsPage() {
     data: user,
     isLoading,
     isError,
+    error,
     refetch,
+    isFetching,
   } = useQuery({
     queryKey: ['current-user'],
     queryFn: authService.getCurrentUser,
@@ -52,42 +57,16 @@ export default function SettingsPage() {
   })
 
   if (isLoading) {
-    return (
-      <p className="text-sm text-slate-500">
-        Loading account settings...
-      </p>
-    )
+    return <div className="pp-page" aria-label="Loading settings"><PageHeader title="Settings" /><SkeletonBlock className="h-56 w-full" /><SkeletonBlock className="h-44 w-full" /></div>
   }
 
   if (isError || !user) {
-    return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-5">
-        <p className="font-medium text-red-800">
-          Unable to load account information.
-        </p>
-
-        <button
-          type="button"
-          onClick={() => refetch()}
-          className="mt-3 text-sm font-medium text-red-700 underline"
-        >
-          Try again
-        </button>
-      </div>
-    )
+    return <div className="pp-page"><PageHeader title="Settings" /><ErrorCard title="Unable to load account information" error={error} onRetry={() => refetch()} retrying={isFetching} /></div>
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">
-          Settings
-        </h1>
-
-        <p className="mt-1 text-sm text-slate-500">
-          View your account and merchant workspace information.
-        </p>
-      </div>
+    <div className="pp-page">
+      <PageHeader title="Settings" description="View your account and merchant workspace information." />
 
       <SettingsSection
         icon={UserRound}

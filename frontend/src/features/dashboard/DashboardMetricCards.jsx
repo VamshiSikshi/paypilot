@@ -4,6 +4,7 @@ import {
   XCircle,
   Wallet,
 } from 'lucide-react'
+import SkeletonBlock from '../../components/ui/SkeletonBlock'
 
 function formatCurrency(amount) {
   return new Intl.NumberFormat('en-IN', {
@@ -23,14 +24,14 @@ function MetricCard({ label, value, description, icon: Icon, tone }) {
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+    <section className="pp-card p-5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm font-medium text-slate-500">
             {label}
           </p>
 
-          <p className="mt-2 break-words text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          <p className="pp-number mt-2 break-words text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             {value}
           </p>
 
@@ -53,15 +54,15 @@ function MetricCard({ label, value, description, icon: Icon, tone }) {
 
 function MetricSkeleton() {
   return (
-    <section className="animate-pulse rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="pp-card p-5">
       <div className="flex justify-between">
         <div className="space-y-3">
-          <div className="h-4 w-28 rounded bg-slate-100" />
-          <div className="h-8 w-36 rounded bg-slate-100" />
-          <div className="h-3 w-32 rounded bg-slate-100" />
+          <SkeletonBlock className="h-4 w-28" />
+          <SkeletonBlock className="h-8 w-36" />
+          <SkeletonBlock className="h-3 w-32" />
         </div>
 
-        <div className="h-11 w-11 rounded-xl bg-slate-100" />
+        <SkeletonBlock className="h-11 w-11" />
       </div>
     </section>
   )

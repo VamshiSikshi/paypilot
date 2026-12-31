@@ -18,17 +18,9 @@ export const integrationsService = {
   },
 
   async startRazorpayAuthorization() {
-      const response = await api.post(
-        '/razorpay/connection/oauth/authorize'
-      )
-
-      return response.data
-    },
-
-    async disconnectRazorpay() {
-      const response = await api.delete('/razorpay/connection')
-      return response.data
-    },
+    const response = await api.post('/razorpay/connection/oauth/authorize')
+    return response.data
+  },
 
   async disconnectRazorpay() {
     const response = await api.delete('/razorpay/connection')

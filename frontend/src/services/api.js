@@ -22,8 +22,11 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const status = error.response?.status
+    const isOAuthAuthorize = /\/oauth\/authorize(?:[?#]|$)/.test(
+      error.config?.url || '',
+    )
 
-    if (status === 401) {
+    if (status === 401 && !isOAuthAuthorize) {
       tokenStorage.clear()
     } else if (status === 429) {
       const retryAfterHeader = error.response?.headers?.['retry-after']

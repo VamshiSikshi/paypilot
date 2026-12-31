@@ -3,6 +3,7 @@ import { Routes, Route } from 'react-router-dom'
 
 import AppLayout from '../components/layout/AppLayout'
 import ProtectedRoute from '../features/auth/ProtectedRoute'
+import SkeletonBlock from '../components/ui/SkeletonBlock'
 
 // Lazy-loaded pages
 const LoginPage = lazy(() => import('../features/auth/LoginPage'))
@@ -15,6 +16,7 @@ const PaymentDetailsPage = lazy(() => import('../features/payments/PaymentDetail
 const IntegrationsPage = lazy(() => import('../features/integrations/IntegrationsPage'))
 const SyncHistoryPage = lazy(() => import('../features/synchronization/SyncHistoryPage'))
 const SettingsPage = lazy(() => import('../features/settings/SettingsPage'))
+const AiInsightsPage = lazy(() => import('../features/ai/AiInsightsPage'))
 
 function PagePlaceholder({ title, description }) {
   return (
@@ -42,14 +44,10 @@ function PagePlaceholder({ title, description }) {
 
 function PageLoadingFallback() {
   return (
-    <div className="flex min-h-[60vh] items-center justify-center">
-      <div className="text-center">
-        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
-
-        <p className="mt-3 text-sm text-slate-500">
-          Loading page...
-        </p>
-      </div>
+    <div className="pp-page" aria-label="Loading page">
+      <SkeletonBlock className="h-8 w-48" />
+      <SkeletonBlock className="h-36 w-full" />
+      <SkeletonBlock className="h-64 w-full" />
     </div>
   )
 }
@@ -79,6 +77,7 @@ export default function AppRouter() {
             <Route path="sync-history" element={<SyncHistoryPage />} />
 
             <Route path="settings" element={<SettingsPage />} />
+            <Route path="ai-insights" element={<AiInsightsPage />} />
           </Route>
         </Route>
 

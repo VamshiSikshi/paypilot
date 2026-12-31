@@ -4,6 +4,7 @@ import {
   Clock3,
   XCircle,
 } from 'lucide-react'
+import SkeletonBlock from '../../../components/ui/SkeletonBlock'
 
 const summaryItems = [
   {
@@ -36,7 +37,7 @@ const summaryItems = [
   },
 ]
 
-export default function SyncSummaryCards({ jobs = [] }) {
+export default function SyncSummaryCards({ jobs = [], isLoading = false }) {
   const counts = {
     total: jobs.length,
     completed: jobs.filter((job) => job.status === 'COMPLETED').length,
@@ -49,7 +50,7 @@ export default function SyncSummaryCards({ jobs = [] }) {
       {summaryItems.map(({ key, label, icon: Icon, color, iconBg }) => (
         <div
           key={key}
-          className="rounded-xl border border-slate-200 bg-white p-5"
+          className="pp-card p-5"
         >
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-slate-500">{label}</p>
@@ -58,8 +59,8 @@ export default function SyncSummaryCards({ jobs = [] }) {
             </div>
           </div>
 
-          <p className="mt-3 text-2xl font-bold text-slate-900">
-            {counts[key]}
+          <p className="pp-number mt-3 text-2xl font-bold text-slate-900">
+            {isLoading ? <SkeletonBlock className="h-8 w-16" /> : counts[key]}
           </p>
         </div>
       ))}
