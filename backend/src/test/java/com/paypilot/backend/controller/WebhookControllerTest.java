@@ -1,6 +1,5 @@
 package com.paypilot.backend.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.paypilot.backend.domain.merchant.Merchant;
 import com.paypilot.backend.domain.merchant.MerchantRepository;
 import com.paypilot.backend.domain.razorpay.RazorpayConnection;
@@ -8,56 +7,53 @@ import com.paypilot.backend.domain.razorpay.RazorpayConnectionRepository;
 import com.paypilot.backend.domain.webhook.Webhook;
 import com.paypilot.backend.domain.webhook.WebhookRepository;
 import com.paypilot.backend.domain.webhook.WebhookService;
+import com.paypilot.backend.config.SecurityConfig;
 import com.paypilot.backend.security.AuthenticatedUserContext;
+import com.paypilot.backend.security.JwtAuthenticationFilter;
+import com.paypilot.backend.security.RateLimitFilter;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@ExtendWith(MockitoExtension.class)
+@WebMvcTest(WebhookController.class)
+@AutoConfigureMockMvc(addFilters = false)
+@Import(SecurityConfig.class)
+@TestPropertySource(properties = {
+        "PAYPILOT_RAZORPAY_WEBHOOK_SECRET=whsec_test_secret_key",
+        "paypilot.razorpay.webhook-secret=${PAYPILOT_RAZORPAY_WEBHOOK_SECRET}"
+})
 class WebhookControllerTest {
 
     private static final String SECRET = "whsec_test_secret_key";
 
-    @Mock private WebhookService webhookService;
-    @Mock private WebhookRepository webhookRepository;
-    @Mock private MerchantRepository merchantRepository;
-    @Mock private RazorpayConnectionRepository connectionRepository;
-    @Mock private AuthenticatedUserContext authenticatedUserContext;
+    @Autowired private MockMvc mockMvc;
 
-    private MockMvc mockMvc;
-    private WebhookController controller;
-
-    @BeforeEach
-    void setUp() {
-        controller = new WebhookController(
-                webhookService,
-                webhookRepository,
-                merchantRepository,
-                connectionRepository,
-                authenticatedUserContext,
-                new ObjectMapper(),
-                SECRET
-        );
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
-    }
+    @MockitoBean private WebhookService webhookService;
+    @MockitoBean private WebhookRepository webhookRepository;
+    @MockitoBean private MerchantRepository merchantRepository;
+    @MockitoBean private RazorpayConnectionRepository connectionRepository;
+    @MockitoBean private AuthenticatedUserContext authenticatedUserContext;
+    @MockitoBean private JwtAuthenticationFilter jwtAuthenticationFilter;
+    @MockitoBean private RateLimitFilter rateLimitFilter;
 
     @Test
     void shouldRejectMissingOrInvalidSignature() throws Exception {
@@ -92,9 +88,13 @@ class WebhookControllerTest {
         when(webhookRepository.saveAndFlush(any(Webhook.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
-        ResponseEntity<String> res = controller.handleRazorpayWebhook("evt_1", sig, body);
-
-        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+        mockMvc.perform(post("/api/v1/webhooks/razorpay")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("X-Razorpay-Event-Id", "evt_1")
+                        .header("X-Razorpay-Signature", sig)
+                        .content(body))
+                .andExpect(status().isAccepted())
+                .andExpect(content().string("accepted"));
         verify(webhookRepository).saveAndFlush(any(Webhook.class));
     }
 
@@ -118,10 +118,52 @@ class WebhookControllerTest {
         when(webhookRepository.saveAndFlush(any(Webhook.class)))
                 .thenThrow(new DataIntegrityViolationException("duplicate"));
 
-        ResponseEntity<String> res = controller.handleRazorpayWebhook("evt_dup", sig, body);
+        mockMvc.perform(post("/api/v1/webhooks/razorpay")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("X-Razorpay-Event-Id", "evt_dup")
+                        .header("X-Razorpay-Signature", sig)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(content().string("duplicate"));
+    }
 
-        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(res.getBody()).isEqualTo("duplicate");
+    @Test
+    void shouldPersistSignedEventOnlyOnceWhenReplayed() throws Exception {
+        byte[] body = """
+                {"event":"payment.captured","event_id":"evt_replay","account_id":"acc_1"}
+                """.getBytes(StandardCharsets.UTF_8);
+        String signature = hmacSha256Hex(body, SECRET);
+
+        Merchant merchant = mock(Merchant.class);
+        when(merchant.getId()).thenReturn(9L);
+        RazorpayConnection connection = mock(RazorpayConnection.class);
+        when(connection.getMerchant()).thenReturn(merchant);
+        when(connectionRepository.findByExternalAccountId("acc_1"))
+                .thenReturn(Optional.of(connection));
+
+        AtomicReference<Webhook> persisted = new AtomicReference<>();
+        when(webhookRepository.findByMerchantIdAndEventId(9L, "evt_replay"))
+                .thenAnswer(invocation -> Optional.ofNullable(persisted.get()));
+        when(webhookRepository.saveAndFlush(any(Webhook.class)))
+                .thenAnswer(invocation -> {
+                    Webhook webhook = invocation.getArgument(0);
+                    persisted.set(webhook);
+                    return webhook;
+                });
+
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mockMvc.perform(post("/api/v1/webhooks/razorpay")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .header("X-Razorpay-Event-Id", "evt_replay")
+                            .header("X-Razorpay-Signature", signature)
+                            .content(body))
+                    .andExpect(attempt == 0 ? status().isAccepted() : status().isOk())
+                    .andExpect(content().string(attempt == 0 ? "accepted" : "duplicate"));
+        }
+
+        assertThat(persisted.get()).isNotNull();
+        assertThat(persisted.get().getEventId()).isEqualTo("evt_replay");
+        verify(webhookRepository, times(1)).saveAndFlush(any(Webhook.class));
     }
 
     private static String hmacSha256Hex(byte[] payload, String secret) throws Exception {
