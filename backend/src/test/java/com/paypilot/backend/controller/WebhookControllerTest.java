@@ -128,7 +128,7 @@ class WebhookControllerTest {
     }
 
     @Test
-    void shouldPersistSignedEventOnlyOnceWhenReplayed() throws Exception {
+    void shouldAcceptValidSignatureRejectInvalidSignatureAndNotPersistReplayTwice() throws Exception {
         byte[] body = """
                 {"event":"payment.captured","event_id":"evt_replay","account_id":"acc_1"}
                 """.getBytes(StandardCharsets.UTF_8);
@@ -151,19 +151,34 @@ class WebhookControllerTest {
                     return webhook;
                 });
 
-        for (int attempt = 0; attempt < 2; attempt++) {
-            mockMvc.perform(post("/api/v1/webhooks/razorpay")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .header("X-Razorpay-Event-Id", "evt_replay")
-                            .header("X-Razorpay-Signature", signature)
-                            .content(body))
-                    .andExpect(attempt == 0 ? status().isAccepted() : status().isOk())
-                    .andExpect(content().string(attempt == 0 ? "accepted" : "duplicate"));
-        }
+        mockMvc.perform(post("/api/v1/webhooks/razorpay")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("X-Razorpay-Event-Id", "evt_replay")
+                        .header("X-Razorpay-Signature", signature)
+                        .content(body))
+                .andExpect(status().isAccepted())
+                .andExpect(content().string("accepted"));
+
+        mockMvc.perform(post("/api/v1/webhooks/razorpay")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("X-Razorpay-Event-Id", "evt_replay")
+                        .header("X-Razorpay-Signature", "0".repeat(64))
+                        .content(body))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/v1/webhooks/razorpay")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("X-Razorpay-Event-Id", "evt_replay")
+                        .header("X-Razorpay-Signature", signature)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(content().string("duplicate"));
 
         assertThat(persisted.get()).isNotNull();
         assertThat(persisted.get().getEventId()).isEqualTo("evt_replay");
         verify(webhookRepository, times(1)).saveAndFlush(any(Webhook.class));
+        verify(webhookRepository, times(2)).findByMerchantIdAndEventId(9L, "evt_replay");
+        verifyNoInteractions(webhookService);
     }
 
     private static String hmacSha256Hex(byte[] payload, String secret) throws Exception {
