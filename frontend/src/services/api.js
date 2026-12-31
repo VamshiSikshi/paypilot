@@ -28,12 +28,15 @@ api.interceptors.response.use(
     } else if (status === 429) {
       const retryAfterHeader = error.response?.headers?.['retry-after']
       const retryAfterSeconds = retryAfterHeader ? Number(retryAfterHeader) : null
-      error.retryAfterSeconds = Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : null
+      error.retryAfterSeconds =
+        Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
+          ? retryAfterSeconds
+          : null
       error.userMessage =
-        error.response?.data?.message ||
         (error.retryAfterSeconds
           ? `Too many requests. Please wait ${error.retryAfterSeconds}s and try again.`
-          : 'Too many requests. Please wait a moment and try again.')
+          : error.response?.data?.message ||
+            'Too many requests. Please wait a moment and try again.')
     }
 
     return Promise.reject(error)

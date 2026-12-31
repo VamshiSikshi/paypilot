@@ -6,6 +6,7 @@ export function useDashboardOverview() {
     queryKey: ['dashboard', 'overview'],
     queryFn: () => dashboardService.getOverview(),
     staleTime: 30 * 1000,
-    retry: 1,
+    retry: (failureCount, error) =>
+      error?.response?.status !== 429 && failureCount < 1,
   })
 }
