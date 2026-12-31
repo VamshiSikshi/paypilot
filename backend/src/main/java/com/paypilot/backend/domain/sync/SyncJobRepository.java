@@ -10,6 +10,8 @@ public interface SyncJobRepository extends JpaRepository<SyncJob, Long> {
 
     List<SyncJob> findByMerchantIdOrderByCreatedAtDesc(Long merchantId);
 
+    long countByMerchantIdAndStatus(Long merchantId, SyncJobStatus status);
+
     Optional<SyncJob> findFirstByMerchantIdAndResourceTypeAndStatusIn(
             Long merchantId,
             SyncResourceType resourceType,
