@@ -378,14 +378,20 @@ export default function PaymentsPage() {
       {isError && (
         <section className="rounded-2xl border border-red-200 bg-red-50 p-5">
           <h3 className="text-sm font-semibold text-red-800">
-            Unable to load payments
+            {error?.response?.status === 429
+              ? 'Rate limit reached'
+              : 'Unable to load payments'}
           </h3>
           <p className="mt-1 text-sm text-red-700">
-            {error?.message || 'An unexpected error occurred.'}
+            {error?.userMessage ||
+              error?.response?.data?.message ||
+              error?.message ||
+              'An unexpected error occurred.'}
           </p>
           <button
             onClick={() => refetch()}
-            className="mt-4 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
+            disabled={isFetching}
+            className="mt-4 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Try again
           </button>
